@@ -35,5 +35,5 @@ dependencies {
 
     // Nakama Java Android SDK (official Heroic Labs client).
     // Backend URL/credentials are intentionally not hard-coded; deployment is a separate step.
-    implementation 'com.github.heroiclabs.nakama-java:nakama-java-all:1aa70a0'
+    implementation 'com.github.heroiclabs.nakama-java:nakama-java-all:2.5.2'
 }
