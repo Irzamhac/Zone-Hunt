@@ -13,6 +13,8 @@ import android.os.VibrationEffect;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -57,6 +59,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        hideSystemBars();
         int sizeA = getIntent().getIntExtra("sizeA", 1);
         int sizeB = getIntent().getIntExtra("sizeB", 1);
         int matchSeconds = getIntent().getIntExtra("duration", MatchEngine.DEFAULT_MATCH_SEC);
@@ -103,6 +106,23 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         startCamera(preview);
         startGps();
         ui.post(ticker);
+    }
+
+    private void hideSystemBars() {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        }
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemBars();
     }
 
     private void startCamera(PreviewView preview) {
