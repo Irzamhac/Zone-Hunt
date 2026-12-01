@@ -69,6 +69,8 @@ public final class MatchEngine {
 
     public void setZoneRadius(double meters) {
         radius = Math.max(50, Math.min(2000, meters));
+        // Re-place bots after radius changes so they spawn inside the selected zone.
+        for (Player p : players) if (p.bot) placeInZone(p);
     }
 
     public void setHumanPosition(double x, double y) {
