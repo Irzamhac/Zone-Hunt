@@ -7,7 +7,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
-import android.view.View;\nimport android.view.WindowInsets;\nimport android.view.WindowInsetsController;\nimport android.widget.ScrollView;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.widget.ScrollView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -20,7 +23,8 @@ import java.util.Map;
 
 public class MainActivity extends ComponentActivity {
     private static final int BG=0xFF080B12, CARD=0xFF151C28, LIME=0xFFB8FF38, PURPLE=0xFF9D4EDD, WHITE=0xFFE8EDF5, MUTED=0xFF8B96A8;
-    private LinearLayout root, content;\n    private ScrollView scroll;
+    private LinearLayout root, content;
+    private ScrollView scroll;
     private int zone=250, duration=10;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final ActivityResultLauncher<String[]> perms=registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),this::permissionResult);
