@@ -41,7 +41,8 @@ public class MainActivity extends ComponentActivity {
             w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
         }
     }
-    private void shell(String title,String subtitle){shell("",title,subtitle);}\n    private void shell(String eyebrow,String title,String subtitle){
+    private void shell(String title,String subtitle){shell("",title,subtitle);}
+    private void shell(String eyebrow,String title,String subtitle){
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(24),dp(12),dp(24),dp(12));root.setBackgroundColor(BG);
         TextView top=text("ZONE HUNT   //   FIELD SYSTEM",12,GOLD,true);top.setLetterSpacing(.14f);root.addView(top);
         TextView heading=text(title,25,WHITE,true);root.addView(heading);
