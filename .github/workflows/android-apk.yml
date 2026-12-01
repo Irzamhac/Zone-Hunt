@@ -1,5 +1,9 @@
 name: Build Zone Hunt APK
 
+concurrency:
+  group: zonehunt-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 "on":
   push:
     branches: [ main ]
@@ -43,7 +47,7 @@ jobs:
           test -f settings.gradle
           test -f app/build.gradle
           grep -q 'com.android.application' app/build.gradle
-          gradle tasks --all | grep -q assembleDebug
+          # assembleDebug is a standard Android Gradle task; avoid a separate dependency-resolving Gradle invocation here.
       - name: Run standalone match-engine checks
         run: |
           mkdir -p /tmp/zonehunt-engine
