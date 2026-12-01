@@ -71,20 +71,21 @@ public class MainActivity extends ComponentActivity {
         final Button[] timeButton=new Button[1];
         timeButton[0]=button("MATCH LENGTH  •  "+duration+" MIN  (TAP)",()->{duration=duration==5?10:duration==10?15:30;timeButton[0].setText("MATCH LENGTH  •  "+duration+" MIN  (TAP)");});content.addView(timeButton[0]);
         tileSingle("MAP / GPS ZONE","Map-based zone picker is not yet connected. Current GPS will be used as center.",()->Toast.makeText(this,"Map zone picker is not implemented yet.",Toast.LENGTH_LONG).show());
-        tileSingle("START MATCH","Launch AR at current location",()->perms.launch(new String[]{Manifest.permission.CAMERA,Manifest.permission.ACCESS_FINE_LOCATION}));
+        tileSingle("START LOCAL MATCH","Camera HUD + GPS prototype (not spatial AR)",()->new android.app.AlertDialog.Builder(this).setTitle("Field safety").setMessage("Zone Hunt is a walking game prototype. Do not play near roads, railways, water, crowds, restricted/private property or unsafe terrain. Stay aware of your surroundings, walk only, and stop if the area is unsafe. The game does not detect hazards or certify a zone safe.").setNegativeButton("CANCEL",null).setPositiveButton("I UNDERSTAND", (dialog,which)->perms.launch(new String[]{Manifest.permission.CAMERA,Manifest.permission.ACCESS_FINE_LOCATION})).show());
         tileSingle("BACK","Return to mode selection",()->playMenu());
     }
     private void joinMatch(){
         shell("JOIN OPERATIONS","JOIN MATCH","Enter the host’s match code");
         EditText code=new EditText(this);code.setSingleLine(true);code.setHint("MATCH CODE");code.setTextColor(WHITE);code.setHintTextColor(MUTED);code.setBackgroundColor(PANEL2);content.addView(code);
-        tileSingle("JOIN","Validate code",()->{String c=code.getText().toString().trim();if(c.length()<4)Toast.makeText(this,"Enter a code of at least 4 characters.",Toast.LENGTH_SHORT).show();else Toast.makeText(this,"Online multiplayer service is not connected yet.",Toast.LENGTH_LONG).show();});
+        tileSingle("JOIN","Validate code",()->{String c=code.getText().toString().trim();if(c.length()<4)Toast.makeText(this,"Enter a code of at least 4 characters.",Toast.LENGTH_SHORT).show();else Toast.makeText(this,"Online multiplayer is not implemented in this build. This code is not connected to a server.",Toast.LENGTH_LONG).show();});
         tileSingle("BACK","Return",()->playMenu());
     }
     private void quickplay(){
-        shell("NEARBY MATCHMAKING","QUICKPLAY","Search only in a physically reachable play zone");
-        TextView scan=text("SEARCHING…",20,GREEN,true);content.addView(scan);
-        tileSingle("CANCEL","Stop search",()->playMenu());
-        final int[] sec={30};Runnable r=new Runnable(){public void run(){if(isFinishing())return;if(sec[0]>0){scan.setText("NEARBY SCAN  •  "+sec[0]+"s");sec[0]--;handler.postDelayed(this,1000);}else scan.setText("No verified nearby players. Try Create Match.");}};handler.post(r);
+        shell("MATCHMAKING","QUICKPLAY","Online matchmaking is not connected in this prototype");
+        addHint("No player search is performed.");
+        addHint("Quickplay will be enabled after a verified multiplayer backend is connected.");
+        tileSingle("CREATE LOCAL MATCH","Play the offline prototype with simulated bots",()->createMatch());
+        tileSingle("BACK","Return to mode selection",()->playMenu());
     }
     private void settings(){
         shell("CONFIGURATION","SETTINGS","Options now change saved app behavior");
@@ -94,7 +95,7 @@ public class MainActivity extends ComponentActivity {
         tileSingle("GAMEPLAY RULES","Read how the prototype match works",()->rules());
         tileSingle("BACK","Return to main menu",()->home());
     }
-    private void rules(){shell("FIELD MANUAL","GAMEPLAY RULES","Current prototype functionality");addHint("Move physically using GPS. The virtual radar is not a joystick.");addHint("Loot cards are tap-to-collect prototype pickups.");addHint("FIRE consumes ammunition; hit/miss is reported separately.");addHint("Reload refills from reserve ammunition.");addHint("Multiplayer, real AR anchoring and crosshair target detection are not yet implemented.");tileSingle("BACK","Settings",()->settings());}
+    private void rules(){shell("FIELD MANUAL","GAMEPLAY RULES","Current prototype functionality");addHint("Move physically using GPS. The virtual radar is not a joystick.");addHint("Loot cards are tap-to-collect prototype pickups.");addHint("FIRE consumes ammunition; hit/miss is reported separately.");addHint("Reload refills from reserve ammunition.");addHint("Quickplay and Join Match are not connected to online services.");addHint("Camera is a preview; no spatial AR anchors or real-person detection.");addHint("Never use this prototype in unsafe locations; it cannot identify hazards.");tileSingle("BACK","Settings",()->settings());}
     private void permissionResult(Map<String,Boolean> m){if(Boolean.TRUE.equals(m.get(Manifest.permission.CAMERA))&&Boolean.TRUE.equals(m.get(Manifest.permission.ACCESS_FINE_LOCATION))){Intent i=new Intent(this,MatchActivity.class);i.putExtra("zone",zone);i.putExtra("duration",duration*60);i.putExtra("sizeA",1);i.putExtra("sizeB",1);startActivity(i);}else Toast.makeText(this,"Camera and location permissions are required for AR.",Toast.LENGTH_LONG).show();}
     private void tile(LinearLayout parent,String code,String title,String detail,Runnable action,int weight){
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER);card.setPadding(dp(12),dp(10),dp(12),dp(10));card.setBackgroundColor(PANEL);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(124),weight);p.setMargins(dp(5),dp(5),dp(5),dp(5));parent.addView(card,p);
