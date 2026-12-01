@@ -111,7 +111,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         root.addView(statusText, lp(WRAP, WRAP, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
         root.addView(radar, lp(dp(140), dp(140), Gravity.BOTTOM | Gravity.START));
         root.addView(logText, lp(WRAP, WRAP, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
-        root.addView(fire, lp(dp(110), WRAP, Gravity.BOTTOM | Gravity.END)); root.addView(reload,lp(dp(110),WRAP,Gravity.BOTTOM|Gravity.END)); root.addView(lootText,lp(WRAP,WRAP,Gravity.TOP|Gravity.END)); addLoot(root);
+        root.addView(fire, lp(dp(110), WRAP, Gravity.BOTTOM | Gravity.END)); root.addView(reload,lp(dp(110),WRAP,Gravity.BOTTOM|Gravity.START)); root.addView(lootText,lp(WRAP,WRAP,Gravity.TOP|Gravity.END)); addLoot(root);
         setContentView(root);
 
         startCamera(preview);
