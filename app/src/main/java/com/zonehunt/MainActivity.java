@@ -59,8 +59,9 @@ public class MainActivity extends ComponentActivity {
     private void createMatch(){
         shell("HOST SETUP","CREATE MATCH","Configure a local play area and start");
         TextView zoneText=text("PLAY ZONE RADIUS",14,GOLD,true);content.addView(zoneText);
-        Button radius=button("ZONE  •  "+zone+" METERS  (TAP)",()->{zone=zone==100?250:zone==250?500:zone==500?1000:100;radius.setText("ZONE  •  "+zone+" METERS  (TAP)");});
-        content.addView(radius);
+        final Button[] radiusButton=new Button[1];
+        radiusButton[0]=button("ZONE  •  "+zone+" METERS  (TAP)",()->{zone=zone==100?250:zone==250?500:zone==500?1000:100;radiusButton[0].setText("ZONE  •  "+zone+" METERS  (TAP)");});
+        content.addView(radiusButton[0]);
         final Button[] timeButton=new Button[1];
         timeButton[0]=button("MATCH LENGTH  •  "+duration+" MIN  (TAP)",()->{duration=duration==5?10:duration==10?15:30;timeButton[0].setText("MATCH LENGTH  •  "+duration+" MIN  (TAP)");});content.addView(timeButton[0]);
         tileSingle("MAP / GPS ZONE","Map-based zone picker is not yet connected. Current GPS will be used as center.",()->Toast.makeText(this,"Map zone picker is not implemented yet.",Toast.LENGTH_LONG).show());
