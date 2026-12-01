@@ -41,7 +41,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
     private MatchEngine engine;
     private LocationManager locationManager;
     private double centerLat = Double.NaN, centerLon = Double.NaN;
-    private boolean gpsReady = false, tickerStarted = false; private final Runnable gpsTimeout = () -> { if(!gpsReady && statusText!=null) statusText.setText("GPS STILL SEARCHING — MOVE OUTDOORS, ENABLE PRECISE LOCATION, WAIT 30 SEC"); };
+    private boolean gpsReady = false, tickerStarted = false; private final Runnable gpsTimeout = () -> { if(!gpsReady && statusText!=null) statusText.setText("GPS STILL SEARCHING — MOVE OUTDOORS, ENABLE PRECISE LOCATION, WAIT 30 SEC"); }; private final Runnable gpsTimeout = () -> { if(!gpsReady && statusText!=null) statusText.setText("GPS STILL SEARCHING — MOVE OUTDOORS, ENABLE PRECISE LOCATION, WAIT 30 SEC"); };
     private TextView clockText, statusText, logText, ammoText, lootText;
     private RadarView radar;
     private int ammo=0, reserve=0, lootCollected=0, shots=0; private boolean weaponPicked=false; private Button interactButton; private TextView aimStatus; private int aimedLoot=-1; private final Button[] lootButtons=new Button[3]; private final boolean[] lootTaken=new boolean[3]; private final Handler aimHandler=new Handler(Looper.getMainLooper()); private Runnable aimRunnable;
@@ -145,7 +145,9 @@ public class MatchActivity extends ComponentActivity implements LocationListener
             lootButtons[i] = pickup;
             pickup.setText(names[i]);
             pickup.setTextSize(11);
-            pickup.setOnClickListener(v -> {
+            pickup.setText(names[i] + "\nHOLD 2 SEC");
+            final Handler holdHandler = new Handler(Looper.getMainLooper());
+            final Runnable holdPickup = () -> {
                 if (lootTaken[index]) return;
                 lootTaken[index] = true;
                 lootCollected++;
@@ -165,6 +167,11 @@ public class MatchActivity extends ComponentActivity implements LocationListener
                 Toast.makeText(this, index == 0 ? "Weapon equipped: 30 / 60" :
                         index == 1 ? "Ammo +30 reserve" : "Supply cache collected",
                         Toast.LENGTH_SHORT).show();
+            };
+            pickup.setOnTouchListener((view,event)->{
+                if(event.getAction()==android.view.MotionEvent.ACTION_DOWN){ pickup.setText("KEEP AIMING…"); holdHandler.postDelayed(holdPickup,2000); return true; }
+                if(event.getAction()==android.view.MotionEvent.ACTION_UP || event.getAction()==android.view.MotionEvent.ACTION_CANCEL){ holdHandler.removeCallbacks(holdPickup); if(!lootTaken[index]) pickup.setText(names[index]+"\nHOLD 2 SEC"); return true; }
+                return true;
             });
             panel.addView(pickup, new LinearLayout.LayoutParams(-1, WRAP));
         }
@@ -211,17 +218,22 @@ public class MatchActivity extends ComponentActivity implements LocationListener
     private void startGps() {
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         if (!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            Toast.makeText(this, "Turn on GPS location.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Turn on Location/GPS in Android settings.", Toast.LENGTH_LONG).show();
+            statusText.setText("LOCATION OFF — ENABLE GPS/LOCATION SERVICES");
             return;
         }
+        statusText.setText("SEARCHING GPS — OUTDOORS HELPS");
+        try { Location last=locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER); if(last==null) last=locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER); if(last!=null && (!last.hasAccuracy() || last.getAccuracy()<=100f)) onLocationChanged(last); } catch(SecurityException ignored) {}
         locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 1f, this);
+        try { locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 5f, this); } catch(IllegalArgumentException ignored) {}
+        ui.postDelayed(gpsTimeout,30000);
     }
 
     @Override
     public void onLocationChanged(Location loc) {
         // Reject poor GPS fixes before starting the match clock or establishing the zone center.
-        if (!gpsReady && loc.hasAccuracy() && loc.getAccuracy() > 50f) {
-            statusText.setText("GPS ACCURACY " + Math.round(loc.getAccuracy()) + " m — WAITING (≤50 m)");
+        if (!gpsReady && loc.hasAccuracy() && loc.getAccuracy() > 100f) {
+            statusText.setText("GPS ACCURACY " + Math.round(loc.getAccuracy()) + " m — WAITING (≤100 m)");
             return;
         }
         if (Double.isNaN(centerLat)) { // first acceptable fix defines this local prototype zone
@@ -232,6 +244,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         double dx = (loc.getLongitude() - centerLon) * 111320.0 * Math.cos(Math.toRadians(centerLat));
         engine.setHumanPosition(dx, dy);
         if (!gpsReady) {
+            ui.removeCallbacks(gpsTimeout);
             gpsReady = true;
             statusText.setText("GPS LOCKED — MATCH STARTING");
             if (!tickerStarted) { tickerStarted = true; ui.post(ticker); }
