@@ -46,6 +46,14 @@ jobs:
           gradle tasks --all | grep -q assembleDebug
       - name: Build APK
         run: gradle assembleDebug --stacktrace
+      - name: Validate APK package and signature
+        run: |
+          APK=$(find app/build/outputs/apk/debug -type f -name '*.apk' | head -n 1)
+          test -n "$APK"
+          test -s "$APK"
+          echo "APK: $APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.zonehunt'|sdkVersion:|targetSdkVersion:"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
