@@ -6,6 +6,13 @@ concurrency:
 
 "on":
   push:
+    branches: [ main, fix/create-match-controls-and-hud, work/nakama-integration-foundation ]
+    paths:
+      - 'app/**'
+      - '*.gradle'
+      - 'gradle.properties'
+      - '.github/workflows/android-apk.yml'
+  pull_request:
     branches: [ main ]
     paths:
       - 'app/**'
@@ -29,17 +36,23 @@ jobs:
       - name: Locate Android SDK manager
         run: |
           echo "SDK path: $ANDROID_HOME"
-          SDKMANAGER=$(find "$ANDROID_HOME" -type f -name sdkmanager | head -n 1)
-          if [ -z "$SDKMANAGER" ]; then
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 5 -type f -name sdkmanager -print -quit)
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
             echo "sdkmanager not found under $ANDROID_HOME"
-            find /usr/local/lib/android -maxdepth 5 -type f -name sdkmanager || true
             exit 1
           fi
           echo "Found sdkmanager: $SDKMANAGER"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
       - name: Install Android SDK packages
         run: |
-          SDKMANAGER=$(find "$ANDROID_HOME" -type f -name sdkmanager | head -n 1)
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 5 -type f -name sdkmanager -print -quit)
+          fi
+          test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0'
       - name: Verify Android project
@@ -47,16 +60,16 @@ jobs:
           test -f settings.gradle
           test -f app/build.gradle
           grep -q 'com.android.application' app/build.gradle
-          # assembleDebug is a standard Android Gradle task; avoid a separate dependency-resolving Gradle invocation here.
       - name: Run standalone match-engine checks
         run: |
           mkdir -p /tmp/zonehunt-engine
           javac -d /tmp/zonehunt-engine app/src/main/java/com/zonehunt/MatchEngine.java tools/EngineCheck.java
           java -cp /tmp/zonehunt-engine com.zonehunt.EngineCheck | tee /tmp/zonehunt-engine/results.txt
           grep -q 'Zone damage test: human health 83' /tmp/zonehunt-engine/results.txt
+          grep -q 'Custom zone shrink test: PASS' /tmp/zonehunt-engine/results.txt
           if grep -E 'invalid [1-9][0-9]*' /tmp/zonehunt-engine/results.txt; then exit 1; fi
       - name: Build APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleDebug --warning-mode all --stacktrace
       - name: Validate APK package and signature
         run: |
           APK=$(find app/build/outputs/apk/debug -type f -name '*.apk' | head -n 1)

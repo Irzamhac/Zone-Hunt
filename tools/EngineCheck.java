@@ -15,6 +15,21 @@ public class EngineCheck {
         System.out.println("Zone damage test: human health " + z.getHuman().health
                 + " (expected 83 = 100 - 2 - 3 - 12)");
 
+        // A selected 500 m starting radius must scale the first shrink, not use the default 150 m.
+        MatchEngine custom = new MatchEngine(1, 1, 600, m -> {});
+        custom.setBotAggression(0);
+        custom.setZoneRadius(500);
+        for (int tick = 0; tick < 240; tick++) {
+            custom.setHumanPosition(0, 0);
+            custom.tick();
+        }
+        double expectedRadius = 500 * Math.sqrt(0.70);
+        if (Math.abs(custom.getRadius() - expectedRadius) > 0.001) {
+            throw new AssertionError("Custom zone radius shrink incorrect: "
+                    + custom.getRadius() + " expected " + expectedRadius);
+        }
+        System.out.printf("Custom zone shrink test: PASS (%.2f m)%n", custom.getRadius());
+
         // Random matches: every match must end with a valid winner.
         int[][] configs = {{1, 1}, {1, 2}, {2, 2}, {1, 4}, {3, 3}, {4, 4}};
         for (int[] c : configs) {
