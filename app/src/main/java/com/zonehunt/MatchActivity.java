@@ -8,6 +8,8 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
+import android.os.Vibrator;
+import android.os.VibrationEffect;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -57,7 +59,9 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         super.onCreate(state);
         int sizeA = getIntent().getIntExtra("sizeA", 1);
         int sizeB = getIntent().getIntExtra("sizeB", 1);
-        engine = new MatchEngine(sizeA, sizeB, MatchEngine.DEFAULT_MATCH_SEC, this);
+        int matchSeconds = getIntent().getIntExtra("duration", MatchEngine.DEFAULT_MATCH_SEC);
+        engine = new MatchEngine(sizeA, sizeB, matchSeconds, this);
+        engine.setZoneRadius(getIntent().getIntExtra("zone", (int) MatchEngine.BASE_RADIUS_M));
 
         PreviewView preview = new PreviewView(this);
         clockText = label(18, LIME);
@@ -78,7 +82,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         fire.setText("FIRE");
         fire.setTextColor(0xFF0A0A12);
         fire.setBackgroundColor(YELLOW);
-        fire.setOnClickListener(v -> engine.fire());
+        fire.setOnClickListener(v -> { if (engine.fire()) { Vibrator vib=(Vibrator)getSystemService(VIBRATOR_SERVICE); if(vib!=null&&vib.hasVibrator()) vib.vibrate(VibrationEffect.createOneShot(80, VibrationEffect.DEFAULT_AMPLITUDE)); } });
 
         LinearLayout hudTop = new LinearLayout(this);
         hudTop.setOrientation(LinearLayout.VERTICAL);
