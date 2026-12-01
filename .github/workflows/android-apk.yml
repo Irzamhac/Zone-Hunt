@@ -44,6 +44,13 @@ jobs:
           test -f app/build.gradle
           grep -q 'com.android.application' app/build.gradle
           gradle tasks --all | grep -q assembleDebug
+      - name: Run standalone match-engine checks
+        run: |
+          mkdir -p /tmp/zonehunt-engine
+          javac -d /tmp/zonehunt-engine app/src/main/java/com/zonehunt/MatchEngine.java tools/EngineCheck.java
+          java -cp /tmp/zonehunt-engine com.zonehunt.EngineCheck | tee /tmp/zonehunt-engine/results.txt
+          grep -q 'Zone damage test: human health 83' /tmp/zonehunt-engine/results.txt
+          if grep -E 'invalid [1-9][0-9]*' /tmp/zonehunt-engine/results.txt; then exit 1; fi
       - name: Build APK
         run: gradle assembleDebug --stacktrace
       - name: Validate APK package and signature
