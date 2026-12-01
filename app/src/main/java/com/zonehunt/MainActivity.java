@@ -87,12 +87,14 @@ public class MainActivity extends ComponentActivity {
         final int[] sec={30};Runnable r=new Runnable(){public void run(){if(isFinishing())return;if(sec[0]>0){scan.setText("NEARBY SCAN  •  "+sec[0]+"s");sec[0]--;handler.postDelayed(this,1000);}else scan.setText("No verified nearby players. Try Create Match.");}};handler.post(r);
     }
     private void settings(){
-        shell("CONFIGURATION","SETTINGS","Classic control presets and feedback");
-        tileSingle("BUTTON LAYOUT","Cycle Classic / Compact / Left-handed",()->Toast.makeText(this,"Preset selection UI is a placeholder; full drag-layout editing is not implemented.",Toast.LENGTH_LONG).show());
-        tileSingle("AIM SYSTEM","Phone movement = aim; no rotation button",()->Toast.makeText(this,"Aim by moving the phone. Crosshair remains static.",Toast.LENGTH_SHORT).show());
-        tileSingle("HAPTICS","Recoil vibration feedback",()->Toast.makeText(this,"Haptics depend on device support.",Toast.LENGTH_SHORT).show());
-        tileSingle("BACK","Return",()->home());
+        shell("CONFIGURATION","SETTINGS","Options now change saved app behavior");
+        android.content.SharedPreferences p=getSharedPreferences("zonehunt_settings",MODE_PRIVATE);
+        tileSingle("HAPTICS  •  "+(p.getBoolean("haptics",true)?"ON":"OFF"),"Toggle shot vibration feedback",()->{boolean next=!p.getBoolean("haptics",true);p.edit().putBoolean("haptics",next).apply();settings();});
+        tileSingle("HUD MODE  •  "+(p.getBoolean("compactHud",false)?"COMPACT":"FULL"),"Toggle the gameplay HUD display density",()->{boolean next=!p.getBoolean("compactHud",false);p.edit().putBoolean("compactHud",next).apply();settings();});
+        tileSingle("GAMEPLAY RULES","Read how the prototype match works",()->rules());
+        tileSingle("BACK","Return to main menu",()->home());
     }
+    private void rules(){shell("FIELD MANUAL","GAMEPLAY RULES","Current prototype functionality");addHint("Move physically using GPS. The virtual radar is not a joystick.");addHint("Loot cards are tap-to-collect prototype pickups.");addHint("FIRE consumes ammunition; hit/miss is reported separately.");addHint("Reload refills from reserve ammunition.");addHint("Multiplayer, real AR anchoring and crosshair target detection are not yet implemented.");tileSingle("BACK","Settings",()->settings());}
     private void permissionResult(Map<String,Boolean> m){if(Boolean.TRUE.equals(m.get(Manifest.permission.CAMERA))&&Boolean.TRUE.equals(m.get(Manifest.permission.ACCESS_FINE_LOCATION))){Intent i=new Intent(this,MatchActivity.class);i.putExtra("zone",zone);i.putExtra("duration",duration*60);i.putExtra("sizeA",1);i.putExtra("sizeB",1);startActivity(i);}else Toast.makeText(this,"Camera and location permissions are required for AR.",Toast.LENGTH_LONG).show();}
     private void tile(LinearLayout parent,String code,String title,String detail,Runnable action,int weight){
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER);card.setPadding(dp(12),dp(10),dp(12),dp(10));card.setBackgroundColor(PANEL);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(124),weight);p.setMargins(dp(5),dp(5),dp(5),dp(5));parent.addView(card,p);
