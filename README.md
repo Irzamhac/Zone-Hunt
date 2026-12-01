@@ -19,7 +19,7 @@
 - Production anti-cheat, account/authentication, privacy controls, moderation, and release QA
 
 ## Build
-The repository's GitHub Actions workflow builds a debug APK and validates the APK package metadata and signature. Download the artifact from the latest successful workflow run and **extract the APK from the downloaded ZIP** before installing.
+The repository's GitHub Actions workflow builds a debug APK and validates the APK package metadata and signature. Download the artifact from the latest successful workflow run and **extract the APK from the downloaded ZIP** before installing. On Android, allow your file manager/browser to install unknown apps if prompted. If Android reports that the app cannot be installed while an older Zone Hunt build is already installed, uninstall the older build first and then install the new APK; GitHub-hosted debug builds may have different debug-signing certificates between runs, so they are not guaranteed to update in place. Uninstalling removes the old app's local data.
 
 ## Safety
 Zone Hunt is a walking game prototype. Do not play near roads, railways, water, crowds, restricted/private property, or unsafe terrain. Stay aware of your surroundings, walk only, and stop if the area is unsafe. GPS and the prototype do not certify an area safe. The camera is preview-only and is not used to recognize or aim at real people.
