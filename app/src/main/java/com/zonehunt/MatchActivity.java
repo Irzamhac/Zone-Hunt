@@ -91,6 +91,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         fire.setBackgroundColor(YELLOW);
         fire.setOnClickListener(v -> {
             try {
+                if(engine.getPhase()!=MatchEngine.Phase.LIVE){ Toast.makeText(this,"Firing is available only during the live phase.",Toast.LENGTH_SHORT).show(); return; }
                 if(!weaponPicked){ Toast.makeText(this,"Pick up a weapon first.",Toast.LENGTH_SHORT).show(); return; }
                 if(ammo<=0){ Toast.makeText(this,"Magazine empty — reload.",Toast.LENGTH_SHORT).show(); return; }
                 ammo--; shots++; boolean hit=engine.fire(); updateAmmo();
