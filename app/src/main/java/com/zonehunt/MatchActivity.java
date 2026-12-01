@@ -43,7 +43,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
     private double centerLat = Double.NaN, centerLon = Double.NaN;
     private TextView clockText, statusText, logText, ammoText, lootText;
     private RadarView radar;
-    private int ammo=0, reserve=0, lootCollected=0, shots=0; private boolean weaponPicked=false; private Button interactButton; private TextView aimStatus; private int aimedLoot=-1; private final Handler aimHandler=new Handler(Looper.getMainLooper()); private Runnable aimRunnable;
+    private int ammo=0, reserve=0, lootCollected=0, shots=0; private boolean weaponPicked=false; private Button interactButton; private TextView aimStatus; private int aimedLoot=-1; private final Button[] lootButtons=new Button[3]; private final boolean[] lootTaken=new boolean[3]; private final Handler aimHandler=new Handler(Looper.getMainLooper()); private Runnable aimRunnable;
 
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
