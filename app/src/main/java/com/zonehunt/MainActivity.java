@@ -108,3 +108,4 @@ public class MainActivity extends ComponentActivity {
         TextView error=new TextView(this);error.setTextColor(WHITE);error.setTextSize(16);error.setPadding(dp(20),dp(20),dp(20),dp(20));error.setText("ZONE HUNT STARTUP ERROR\n\n"+e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())+"\n\nPlease send this screen to the developer.");setContentView(error);}
     private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
 }
+// CI fix note: keep shell() overload declarations separated by real source newlines.
