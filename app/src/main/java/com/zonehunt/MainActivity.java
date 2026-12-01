@@ -66,10 +66,10 @@ public class MainActivity extends ComponentActivity {
         shell("HOST SETUP","CREATE MATCH","Configure a local play area and start");
         TextView zoneText=text("PLAY ZONE RADIUS",14,GOLD,true);content.addView(zoneText);
         final Button[] radiusButton=new Button[1];
-        radiusButton[0]=button("ZONE  •  "+zone+" METERS  (TAP)",()->{zone=zone==100?250:zone==250?500:zone==500?1000:100;radiusButton[0].setText("ZONE  •  "+zone+" METERS  (TAP)");});
+        radiusButton[0]=button("ZONE  •  "+zone+" METERS  (TAP)",()->{zone=zone==250?500:zone==500?1000:250;radiusButton[0].setText("ZONE  •  "+zone+" METERS  (TAP)");});
         content.addView(radiusButton[0]);
         final Button[] timeButton=new Button[1];
-        timeButton[0]=button("MATCH LENGTH  •  "+duration+" MIN  (TAP)",()->{duration=duration==5?10:duration==10?15:30;timeButton[0].setText("MATCH LENGTH  •  "+duration+" MIN  (TAP)");});content.addView(timeButton[0]);
+        timeButton[0]=button("MATCH LENGTH  •  "+duration+" MIN  (TAP)",()->{duration=duration==10?30:10;timeButton[0].setText("MATCH LENGTH  •  "+duration+" MIN  (TAP)");});content.addView(timeButton[0]);
         tileSingle("MAP / GPS ZONE","Map-based zone picker is not yet connected. Current GPS will be used as center.",()->Toast.makeText(this,"Map zone picker is not implemented yet.",Toast.LENGTH_LONG).show());
         tileSingle("START LOCAL MATCH","Camera HUD + GPS prototype (not spatial AR)",()->new android.app.AlertDialog.Builder(this).setTitle("Field safety").setMessage("Zone Hunt is a walking game prototype. Do not play near roads, railways, water, crowds, restricted/private property or unsafe terrain. Stay aware of your surroundings, walk only, and stop if the area is unsafe. The game does not detect hazards or certify a zone safe.").setNegativeButton("CANCEL",null).setPositiveButton("I UNDERSTAND", (dialog,which)->perms.launch(new String[]{Manifest.permission.CAMERA,Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION})).show());
         tileSingle("BACK","Return to mode selection",()->playMenu());

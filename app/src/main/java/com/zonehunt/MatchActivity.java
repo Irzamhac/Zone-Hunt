@@ -41,8 +41,9 @@ public class MatchActivity extends ComponentActivity implements LocationListener
     private MatchEngine engine;
     private LocationManager locationManager;
     private double centerLat = Double.NaN, centerLon = Double.NaN;
-    private boolean gpsReady = false, tickerStarted = false;
     private TextView clockText, statusText, logText, ammoText, lootText;
+    private boolean gpsReady = false, tickerStarted = false;
+    private final Runnable gpsTimeout = () -> { if(!gpsReady && statusText!=null) statusText.setText("GPS STILL SEARCHING — MOVE OUTDOORS, ENABLE PRECISE LOCATION, WAIT 30 SEC"); };
     private RadarView radar;
     private int ammo=0, reserve=0, lootCollected=0, shots=0; private boolean weaponPicked=false; private Button interactButton; private TextView aimStatus; private int aimedLoot=-1; private final Button[] lootButtons=new Button[3]; private final boolean[] lootTaken=new boolean[3]; private final Handler aimHandler=new Handler(Looper.getMainLooper()); private Runnable aimRunnable;
 
@@ -89,11 +90,14 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         fire.setTextColor(0xFF0A0A12);
         fire.setBackgroundColor(YELLOW);
         fire.setOnClickListener(v -> {
-            if(!weaponPicked){ Toast.makeText(this,"Pick up a weapon first.",Toast.LENGTH_SHORT).show(); return; } if(ammo<=0){ Toast.makeText(this,"Magazine empty — reload.",Toast.LENGTH_SHORT).show(); return; }
-            ammo--; shots++; boolean hit=engine.fire(); updateAmmo();
-            android.content.SharedPreferences prefs=getSharedPreferences("zonehunt_settings",MODE_PRIVATE);
-            if(prefs.getBoolean("haptics",true)){Vibrator vib=(Vibrator)getSystemService(VIBRATOR_SERVICE); if(vib!=null&&vib.hasVibrator()) vib.vibrate(VibrationEffect.createOneShot(hit?100:45,VibrationEffect.DEFAULT_AMPLITUDE));}
-            if(hit) Toast.makeText(this,"HIT!",Toast.LENGTH_SHORT).show();
+            try {
+                if(!weaponPicked){ Toast.makeText(this,"Pick up a weapon first.",Toast.LENGTH_SHORT).show(); return; }
+                if(ammo<=0){ Toast.makeText(this,"Magazine empty — reload.",Toast.LENGTH_SHORT).show(); return; }
+                ammo--; shots++; boolean hit=engine.fire(); updateAmmo();
+                android.content.SharedPreferences prefs=getSharedPreferences("zonehunt_settings",MODE_PRIVATE);
+                if(prefs.getBoolean("haptics",true)){Vibrator vib=(Vibrator)getSystemService(VIBRATOR_SERVICE); if(vib!=null&&vib.hasVibrator()&&android.os.Build.VERSION.SDK_INT>=26) vib.vibrate(VibrationEffect.createOneShot(hit?100:45,VibrationEffect.DEFAULT_AMPLITUDE));}
+                if(hit) Toast.makeText(this,"HIT!",Toast.LENGTH_SHORT).show();
+            } catch (RuntimeException ex) { Toast.makeText(this,"Fire action failed safely: "+ex.getClass().getSimpleName(),Toast.LENGTH_LONG).show(); logText.setText("FIRE ERROR: "+ex.getMessage()); }
         });
         Button reload=new Button(this); reload.setText("RELOAD"); reload.setOnClickListener(v->{if(!weaponPicked){Toast.makeText(this,"No weapon equipped.",Toast.LENGTH_SHORT).show();return;}int needed=30-ammo;int loaded=Math.min(needed,reserve);ammo+=loaded;reserve-=loaded;updateAmmo();Toast.makeText(this,loaded>0?"Reloaded":"No reserve ammo",Toast.LENGTH_SHORT).show();});
         lootText=label(16,YELLOW);lootText.setText("LOOT 0");
@@ -134,8 +138,8 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         panel.setPadding(dp(6), dp(4), dp(6), dp(4));
         panel.setBackgroundColor(0x990A0A12);
         FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
-                dp(140), WRAP, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
-        panelParams.bottomMargin = dp(150);
+                dp(150), WRAP, Gravity.CENTER_VERTICAL | Gravity.END);
+        panelParams.rightMargin = dp(12);
         root.addView(panel, panelParams);
 
         String[] names = {"PICK UP WEAPON", "AMMO CACHE", "SUPPLY CACHE"};
@@ -145,26 +149,24 @@ public class MatchActivity extends ComponentActivity implements LocationListener
             lootButtons[i] = pickup;
             pickup.setText(names[i]);
             pickup.setTextSize(11);
-            pickup.setOnClickListener(v -> {
-                if (lootTaken[index]) return;
-                lootTaken[index] = true;
-                lootCollected++;
-                if (index == 0) {
-                    weaponPicked = true;
-                    ammo = 30;
-                    reserve = 60;
-                } else if (index == 1) {
-                    reserve += 30;
-                } else {
-                    lootCollected += 0; // generic supply cache; counted as a pickup
-                }
-                pickup.setText("COLLECTED");
-                pickup.setEnabled(false);
-                lootText.setText("LOOT " + lootCollected);
-                updateAmmo();
-                Toast.makeText(this, index == 0 ? "Weapon equipped: 30 / 60" :
-                        index == 1 ? "Ammo +30 reserve" : "Supply cache collected",
-                        Toast.LENGTH_SHORT).show();
+            pickup.setText(names[i] + "\nHOLD 2 SEC");
+            final Handler holdHandler = new Handler(Looper.getMainLooper());
+            final Runnable holdPickup = () -> {
+                try {
+                    if (lootTaken[index] || isFinishing() || isDestroyed()) return;
+                    lootTaken[index] = true;
+                    lootCollected++;
+                    if (index == 0) { weaponPicked = true; ammo = 30; reserve = 60; }
+                    else if (index == 1) { reserve += 30; }
+                    pickup.setText("COLLECTED"); pickup.setEnabled(false);
+                    lootText.setText("LOOT " + lootCollected); updateAmmo();
+                    Toast.makeText(this, index == 0 ? "Weapon equipped: 30 / 60" : index == 1 ? "Ammo +30 reserve" : "Supply cache collected", Toast.LENGTH_SHORT).show();
+                } catch (RuntimeException ex) { Toast.makeText(this,"Pickup failed safely: "+ex.getClass().getSimpleName(),Toast.LENGTH_LONG).show(); if(logText!=null)logText.setText("PICKUP ERROR: "+ex.getMessage()); }
+            };
+            pickup.setOnTouchListener((view,event)->{
+                if(event.getAction()==android.view.MotionEvent.ACTION_DOWN){ pickup.setText("KEEP AIMING…"); holdHandler.postDelayed(holdPickup,2000); return true; }
+                if(event.getAction()==android.view.MotionEvent.ACTION_UP || event.getAction()==android.view.MotionEvent.ACTION_CANCEL){ holdHandler.removeCallbacks(holdPickup); if(!lootTaken[index]) pickup.setText(names[index]+"\nHOLD 2 SEC"); return true; }
+                return true;
             });
             panel.addView(pickup, new LinearLayout.LayoutParams(-1, WRAP));
         }
@@ -211,17 +213,22 @@ public class MatchActivity extends ComponentActivity implements LocationListener
     private void startGps() {
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         if (!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            Toast.makeText(this, "Turn on GPS location.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Turn on Location/GPS in Android settings.", Toast.LENGTH_LONG).show();
+            statusText.setText("LOCATION OFF — ENABLE GPS/LOCATION SERVICES");
             return;
         }
-        locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 1f, this);
+        statusText.setText("SEARCHING GPS — OUTDOORS HELPS");
+        try { Location last=locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER); if(last==null) last=locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER); if(last!=null && (!last.hasAccuracy() || last.getAccuracy()<=100f)) onLocationChanged(last); } catch(SecurityException ignored) {}
+        try { locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 1f, this); } catch (SecurityException | IllegalArgumentException ex) { statusText.setText("GPS ACCESS UNAVAILABLE — CHECK LOCATION PERMISSIONS"); return; }
+        try { locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 5f, this); } catch (SecurityException | IllegalArgumentException ignored) { /* GPS provider remains active */ }
+        ui.postDelayed(gpsTimeout,30000);
     }
 
     @Override
     public void onLocationChanged(Location loc) {
         // Reject poor GPS fixes before starting the match clock or establishing the zone center.
-        if (!gpsReady && loc.hasAccuracy() && loc.getAccuracy() > 50f) {
-            statusText.setText("GPS ACCURACY " + Math.round(loc.getAccuracy()) + " m — WAITING (≤50 m)");
+        if (!gpsReady && loc.hasAccuracy() && loc.getAccuracy() > 150f) {
+            statusText.setText("GPS ACCURACY " + Math.round(loc.getAccuracy()) + " m — WAITING (≤150 m)");
             return;
         }
         if (Double.isNaN(centerLat)) { // first acceptable fix defines this local prototype zone
@@ -232,6 +239,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         double dx = (loc.getLongitude() - centerLon) * 111320.0 * Math.cos(Math.toRadians(centerLat));
         engine.setHumanPosition(dx, dy);
         if (!gpsReady) {
+            ui.removeCallbacks(gpsTimeout);
             gpsReady = true;
             statusText.setText("GPS LOCKED — MATCH STARTING");
             if (!tickerStarted) { tickerStarted = true; ui.post(ticker); }
@@ -278,7 +286,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
 
     @Override
     protected void onDestroy() {
-        ui.removeCallbacks(ticker);if(aimRunnable!=null)aimHandler.removeCallbacks(aimRunnable);
+        ui.removeCallbacks(ticker);ui.removeCallbacks(gpsTimeout);if(aimRunnable!=null)aimHandler.removeCallbacks(aimRunnable);
         if (locationManager != null) locationManager.removeUpdates(this);
         super.onDestroy();
     }
