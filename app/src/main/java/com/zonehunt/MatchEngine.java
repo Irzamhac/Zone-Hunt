@@ -67,6 +67,10 @@ public final class MatchEngine {
         return Math.max(1, Math.min(MAX_TEAM, n));
     }
 
+    public void setZoneRadius(double meters) {
+        radius = Math.max(50, Math.min(2000, meters));
+    }
+
     public void setHumanPosition(double x, double y) {
         human.x = x;
         human.y = y;
