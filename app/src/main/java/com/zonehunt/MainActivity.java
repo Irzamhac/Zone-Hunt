@@ -29,14 +29,15 @@ public class MainActivity extends ComponentActivity {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final ActivityResultLauncher<String[]> perms=registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),this::permissionResult);
 
-    @Override protected void onCreate(Bundle b){super.onCreate(b); immersive(); home();}
+    @Override protected void onCreate(Bundle b){super.onCreate(b); try { immersive(); home(); } catch (RuntimeException e) { showStartupError(e); }}
     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);if(hasFocus)immersive();}
     private void immersive(){
         Window w=getWindow();
         w.setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,WindowManager.LayoutParams.FLAG_FULLSCREEN);
         if(android.os.Build.VERSION.SDK_INT>=30){
-            w.getInsetsController().hide(android.view.WindowInsets.Type.statusBars()|android.view.WindowInsets.Type.navigationBars());
-            w.getInsetsController().setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            android.view.WindowInsetsController controller=w.getInsetsController();
+            if(controller!=null){controller.hide(android.view.WindowInsets.Type.statusBars()|android.view.WindowInsets.Type.navigationBars());
+            controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);}
         }else{
             w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
         }
@@ -53,7 +54,7 @@ public class MainActivity extends ComponentActivity {
         setContentView(root);immersive();
     }
     private LinearLayout card(String title,String detail,int accent){LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setGravity(Gravity.CENTER);c.setPadding(dp(8),dp(5),dp(8),dp(5));GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF1B2533,0xFF101722});bg.setCornerRadius(dp(12));bg.setStroke(dp(1),accent==LIME?0x665C7D35:0x665E3A78);c.setBackground(bg);TextView t=text(title,15,accent,true);t.setGravity(Gravity.CENTER);c.addView(t);TextView d=text(detail,10,MUTED,false);d.setGravity(Gravity.CENTER);c.addView(d);return c;}
-    private void pair(String a,String da,String b,String db,Runnable ca,Runnable cb){LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.HORIZONTAL);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(92));rp.setMargins(0,dp(4),0,dp(4));content.addView(r,rp);LinearLayout x=card(a,da,LIME),y=card(b,db,PURPLE);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);p.setMargins(dp(3),0,dp(3),0);r.addView(x,p);r.addView(y,p);x.setOnClickListener(v->ca.run());y.setOnClickListener(v->cb.run());}
+    private void pair(String a,String da,String b,String db,Runnable ca,Runnable cb){LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.HORIZONTAL);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(92));rp.setMargins(0,dp(4),0,dp(4));content.addView(r,rp);LinearLayout x=card(a,da,LIME),y=card(b,db,PURPLE);LinearLayout.LayoutParams px=new LinearLayout.LayoutParams(0,-1,1);px.setMargins(dp(3),0,dp(3),0);LinearLayout.LayoutParams py=new LinearLayout.LayoutParams(0,-1,1);py.setMargins(dp(3),0,dp(3),0);r.addView(x,px);r.addView(y,py);x.setOnClickListener(v->ca.run());y.setOnClickListener(v->cb.run());}
     private void home(){shell("FIELD OPERATIONS","GPS • CAMERA • WALK-ONLY PLAY");pair("PLAY","Enter the field","SETTINGS","Controls & options",()->playMenu(),()->settings());tileSingle("EXIT","Close Zone Hunt",()->finish());content.addView(text("CLASSIC FIELD INTERFACE • BUILD IN PROGRESS",10,MUTED,false));}
     private void playMenu(){shell("GAME MODES","Choose an operation");pair("CREATE MATCH","Host a play zone","JOIN MATCH","Enter host code",()->createMatch(),()->joinMatch());pair("QUICKPLAY","Nearby-player scan","BACK","Main menu",()->quickplay(),()->home());content.addView(text("PLAYERS MUST BE PHYSICALLY INSIDE THE ZONE",10,MUTED,false));}
     private void createMatch(){
@@ -96,5 +97,7 @@ public class MainActivity extends ComponentActivity {
     private Button button(String s,Runnable click){Button b=new Button(this);b.setText(s);b.setTextColor(WHITE);b.setBackgroundColor(PANEL2);b.setOnClickListener(v->click.run());return b;}
     private void addHint(String s){TextView h=text(s,11,MUTED,false);h.setGravity(Gravity.CENTER);content.addView(h);}
     private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setPadding(0,dp(3),0,dp(3));return t;}
+    private void showStartupError(RuntimeException e){
+        TextView error=new TextView(this);error.setTextColor(WHITE);error.setTextSize(16);error.setPadding(dp(20),dp(20),dp(20),dp(20));error.setText("ZONE HUNT STARTUP ERROR\n\n"+e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())+"\n\nPlease send this screen to the developer.");setContentView(error);}
     private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
 }
