@@ -43,7 +43,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
     private double centerLat = Double.NaN, centerLon = Double.NaN;
     private TextView clockText, statusText, logText, ammoText, lootText;
     private RadarView radar;
-    private int ammo=30, reserve=90, lootCollected=0, shots=0;
+    private int ammo=0, reserve=0, lootCollected=0, shots=0; private boolean weaponPicked=false; private Button interactButton; private TextView aimStatus; private int aimedLoot=-1; private final Handler aimHandler=new Handler(Looper.getMainLooper()); private Runnable aimRunnable;
 
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
@@ -82,19 +82,19 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         leave.setBackgroundColor(0x00000000);
         leave.setOnClickListener(v -> finish());
 
-        ammoText=label(16,YELLOW); ammoText.setText("AMMO 30 / 90   SHOTS 0"); if(getSharedPreferences("zonehunt_settings",MODE_PRIVATE).getBoolean("compactHud",false)) ammoText.setTextSize(12);
+        ammoText=label(16,YELLOW); ammoText.setText("NO WEAPON   •   AMMO 0 / 0   SHOTS 0"); if(getSharedPreferences("zonehunt_settings",MODE_PRIVATE).getBoolean("compactHud",false)) ammoText.setTextSize(12);
         Button fire = new Button(this);
         fire.setText("FIRE");
         fire.setTextColor(0xFF0A0A12);
         fire.setBackgroundColor(YELLOW);
         fire.setOnClickListener(v -> {
-            if(ammo<=0){ Toast.makeText(this,"Magazine empty — reload.",Toast.LENGTH_SHORT).show(); return; }
+            if(!weaponPicked){ Toast.makeText(this,"Pick up a weapon first.",Toast.LENGTH_SHORT).show(); return; } if(ammo<=0){ Toast.makeText(this,"Magazine empty — reload.",Toast.LENGTH_SHORT).show(); return; }
             ammo--; shots++; boolean hit=engine.fire(); updateAmmo();
             android.content.SharedPreferences prefs=getSharedPreferences("zonehunt_settings",MODE_PRIVATE);
             if(prefs.getBoolean("haptics",true)){Vibrator vib=(Vibrator)getSystemService(VIBRATOR_SERVICE); if(vib!=null&&vib.hasVibrator()) vib.vibrate(VibrationEffect.createOneShot(hit?100:45,VibrationEffect.DEFAULT_AMPLITUDE));}
             if(hit) Toast.makeText(this,"HIT!",Toast.LENGTH_SHORT).show();
         });
-        Button reload=new Button(this); reload.setText("RELOAD"); reload.setOnClickListener(v->{int needed=30-ammo;int loaded=Math.min(needed,reserve);ammo+=loaded;reserve-=loaded;updateAmmo();Toast.makeText(this,loaded>0?"Reloaded":"No reserve ammo",Toast.LENGTH_SHORT).show();});
+        Button reload=new Button(this); reload.setText("RELOAD"); reload.setOnClickListener(v->{if(!weaponPicked){Toast.makeText(this,"No weapon equipped.",Toast.LENGTH_SHORT).show();return;}int needed=30-ammo;int loaded=Math.min(needed,reserve);ammo+=loaded;reserve-=loaded;updateAmmo();Toast.makeText(this,loaded>0?"Reloaded":"No reserve ammo",Toast.LENGTH_SHORT).show();});
         lootText=label(16,YELLOW);lootText.setText("LOOT 0");
 
 
@@ -119,16 +119,6 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         ui.post(ticker);
     }
 
-    private void updateAmmo(){if(ammoText!=null)ammoText.setText("AMMO "+ammo+" / "+reserve+"   SHOTS "+shots);}
-    private void addLoot(FrameLayout root){
-        String[] names={"MEDKIT +25 HP","AMMO +15","SHIELD +20","SUPPLY +1"};
-        int[] xs={0,1,0,1}; int[] ys={0,0,1,1};
-        for(int i=0;i<names.length;i++){
-            final String item=names[i]; Button loot=new Button(this);loot.setText("LOOT: "+item);loot.setTextSize(11);loot.setTextColor(YELLOW);loot.setBackgroundColor(0xAA17242D);
-            FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(140),dp(52));p.gravity=(xs[i]==0?Gravity.START:Gravity.END)|(ys[i]==0?Gravity.TOP:Gravity.BOTTOM);p.leftMargin=dp(12);p.rightMargin=dp(12);p.topMargin=dp(90+i*42);p.bottomMargin=dp(140+i*45);
-            loot.setOnClickListener(v->{lootCollected++;lootText.setText("LOOT "+lootCollected);loot.setText("COLLECTED");loot.setEnabled(false);Toast.makeText(this,"Collected "+item,Toast.LENGTH_SHORT).show();});root.addView(loot,p);
-        }
-    }
     private void hideSystemBars() {
         try {
             final View decor=getWindow().getDecorView();
@@ -227,7 +217,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
 
     @Override
     protected void onDestroy() {
-        ui.removeCallbacks(ticker);
+        ui.removeCallbacks(ticker);if(aimRunnable!=null)aimHandler.removeCallbacks(aimRunnable);
         if (locationManager != null) locationManager.removeUpdates(this);
         super.onDestroy();
     }
