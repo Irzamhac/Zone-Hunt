@@ -35,5 +35,8 @@ dependencies {
 
     // Nakama Java Android SDK (official Heroic Labs client).
     // Backend URL/credentials are intentionally not hard-coded; deployment is a separate step.
-    implementation 'com.github.heroiclabs.nakama-java:nakama-java:2.5.2'
+    implementation('com.github.heroiclabs.nakama-java:nakama-java:2.5.2') {
+        // Nakama embeds these Google API proto classes; remove the duplicate transitive jar.
+        exclude group: 'com.google.api.grpc', module: 'proto-google-common-protos'
+    }
 }
