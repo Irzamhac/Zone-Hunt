@@ -1,23 +1,32 @@
-# Zone Hunt v3 — Multiplayer prototype
+# Zone Hunt — Android GPS Game Prototype
 
-This is an experimental development build, not a production-ready real-world game.
+**Current status: Android prototype, not a release-ready multiplayer/AR game.**
 
-## Added in v3
-- GameRelay real-time rooms and quick-match flow (public key embedded)
-- GPS zone-presence gate for joining quick match (saved polygon; GPS accuracy must be <=35m)
-- Live GPS player entities synced to room
-- Host-validated **virtual** game action: target player entity, 30m virtual range limit, 1.2s cooldown, GPS accuracy/staleness checks, client anomaly flags, shared score
-- Basic client anti-cheat warnings: poor accuracy, teleport jump, high/extreme speed
-- OpenStreetMap Overpass hazard scan advisory for major roads, waterways, rail, industrial/construction/military/aeroway and school/hospital features within the zone bounding box
-- Camera preview UI only; no real-person recognition/tracking/weapon-targeting
+## What currently works in the native Android build
+- Landscape Android interface and settings
+- Camera preview screen
+- GPS-based player position after an acceptable location fix (the match clock waits for GPS)
+- Local offline match rules with simulated bots
+- Match timer, hiding phase, zone shrinking, outside-zone grace/damage, health and winner logic
+- HUD ammo/weapon pickup controls (prototype buttons, not world-anchored loot)
+- Debug APK build through GitHub Actions
 
-## Run
-Open `www/index.html` from a secure HTTPS static host. GPS and camera APIs generally require HTTPS. SDK/map/hazard services require internet.
+## Not implemented yet
+- Online multiplayer backend, lobby codes, real Quickplay matchmaking, or server-side player synchronization
+- Spatial AR anchoring, camera-based detection, or real-world target recognition
+- Map-based zone placement or hazard certification
+- Physical loot spawning / AR interactions
+- Production anti-cheat, account/authentication, privacy controls, moderation, and release QA
 
-## Important limitations
-- GameRelay is configured with a public key. Its free-plan/usage limits are not guaranteed here; check the service plan before real launch.
-- Room quick-match does not guarantee the players are physically in the same zone unless they use the same saved polygon. The current presence check is client-side and can be bypassed.
-- Host request validation is an MVP fairness layer, not a robust anti-cheat backend. GPS can be spoofed; the host's validation logic is not fully server-authoritative because room state and player entities are still client-managed.
-- OSM/Overpass hazard results are bounding-box based, incomplete and advisory. They do not certify an area safe. Always physically verify and avoid roads, water, rail, buildings, crowds, private/restricted land and unsafe terrain.
-- This build has no full AR anchoring, reliable camera-based hit tracking, real-person detection, or weapon-like aiming at people. Virtual actions only.
-- No authentication, moderation/ban tooling, backend persistence, privacy retention controls, or production account system yet.
+## Build
+The repository's GitHub Actions workflow builds a debug APK and validates the APK package metadata and signature. Download the artifact from the latest successful workflow run and **extract the APK from the downloaded ZIP** before installing.
+
+## Safety
+Zone Hunt is a walking game prototype. Do not play near roads, railways, water, crowds, restricted/private property, or unsafe terrain. Stay aware of your surroundings, walk only, and stop if the area is unsafe. GPS and the prototype do not certify an area safe. The camera is preview-only and is not used to recognize or aim at real people.
+
+## Current technical baseline
+- Android application ID: `com.zonehunt`
+- Minimum Android SDK: 24
+- Compile SDK: 35
+- Java: 17
+- Version: 0.2 (debug)
