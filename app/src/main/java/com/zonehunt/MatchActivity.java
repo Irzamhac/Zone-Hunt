@@ -41,6 +41,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
     private MatchEngine engine;
     private LocationManager locationManager;
     private double centerLat = Double.NaN, centerLon = Double.NaN;
+    private boolean gpsReady = false, tickerStarted = false;
     private TextView clockText, statusText, logText, ammoText, lootText;
     private RadarView radar;
     private int ammo=0, reserve=0, lootCollected=0, shots=0; private boolean weaponPicked=false; private Button interactButton; private TextView aimStatus; private int aimedLoot=-1; private final Button[] lootButtons=new Button[3]; private final boolean[] lootTaken=new boolean[3]; private final Handler aimHandler=new Handler(Looper.getMainLooper()); private Runnable aimRunnable;
@@ -114,9 +115,9 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         root.addView(fire, lp(dp(110), WRAP, Gravity.BOTTOM | Gravity.END)); root.addView(reload,lp(dp(110),WRAP,Gravity.BOTTOM|Gravity.START)); root.addView(lootText,lp(WRAP,WRAP,Gravity.TOP|Gravity.END)); addLoot(root);
         setContentView(root);
 
+        statusText.setText("WAITING FOR ACCURATE GPS FIX…");
         startCamera(preview);
         startGps();
-        ui.post(ticker);
     }
 
     /** Refresh ammunition HUD after pickup, firing, or reloading. */
@@ -218,13 +219,23 @@ public class MatchActivity extends ComponentActivity implements LocationListener
 
     @Override
     public void onLocationChanged(Location loc) {
-        if (Double.isNaN(centerLat)) { // the first fix becomes the zone center
+        // Reject poor GPS fixes before starting the match clock or establishing the zone center.
+        if (!gpsReady && loc.hasAccuracy() && loc.getAccuracy() > 50f) {
+            statusText.setText("GPS ACCURACY " + Math.round(loc.getAccuracy()) + " m — WAITING (≤50 m)");
+            return;
+        }
+        if (Double.isNaN(centerLat)) { // first acceptable fix defines this local prototype zone
             centerLat = loc.getLatitude();
             centerLon = loc.getLongitude();
         }
         double dy = (loc.getLatitude() - centerLat) * 111320.0;
         double dx = (loc.getLongitude() - centerLon) * 111320.0 * Math.cos(Math.toRadians(centerLat));
         engine.setHumanPosition(dx, dy);
+        if (!gpsReady) {
+            gpsReady = true;
+            statusText.setText("GPS LOCKED — MATCH STARTING");
+            if (!tickerStarted) { tickerStarted = true; ui.post(ticker); }
+        }
     }
 
     // Needed on older Android versions, where these LocationListener methods are abstract.
