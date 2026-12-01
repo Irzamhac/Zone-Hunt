@@ -36,10 +36,12 @@ jobs:
       - name: Locate Android SDK manager
         run: |
           echo "SDK path: $ANDROID_HOME"
-          SDKMANAGER=$(find "$ANDROID_HOME" -type f -name sdkmanager | head -n 1)
-          if [ -z "$SDKMANAGER" ]; then
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 5 -type f -name sdkmanager -print -quit)
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
             echo "sdkmanager not found under $ANDROID_HOME"
-            find /usr/local/lib/android -maxdepth 5 -type f -name sdkmanager || true
             exit 1
           fi
           echo "Found sdkmanager: $SDKMANAGER"
