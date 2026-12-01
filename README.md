@@ -12,7 +12,7 @@
 - Debug APK build through GitHub Actions
 
 ## Backend integration status
-- Official Heroic Labs Nakama Android Java SDK dependency pinned to version `2.5.2` on the integration branch (`nakama-java` artifact, with transitive dependencies).
+- Official Heroic Labs Nakama Android Java SDK dependency pinned to version `2.5.2` on the integration branch (`nakama-java` artifact). CI identified duplicate Google API proto classes; an exclusion was added to resolve that conflict.
 - JitPack repository configured for SDK resolution. The earlier short-commit coordinate failed CI dependency resolution; corrected to the published SDK version, pending a new build.
 - **No server endpoint is configured and no live Nakama server is deployed.**
 - Authentication, online lobby, matchmaking, server-authoritative game state, and realtime synchronization remain unimplemented.
