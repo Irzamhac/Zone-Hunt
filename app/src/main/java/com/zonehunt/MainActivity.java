@@ -3,6 +3,7 @@ package com.zonehunt;
 import android.Manifest;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
@@ -50,23 +51,10 @@ public class MainActivity extends ComponentActivity {
         TextView footer=text(eyebrow,10,0xFF65737B,true);footer.setGravity(Gravity.CENTER);root.addView(footer);
         setContentView(root);immersive();
     }
-    private void home(){
-        shell("SAFE PLAY AREA ONLY  •  WALKING SPEED  •  NEVER ENTER ROADS","FIELD OPERATIONS","AR tactical game • physically present zone required");
-        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER);content.addView(row,new LinearLayout.LayoutParams(-1,-2));
-        tile(row,"01","PLAY","Enter operations",()->playMenu(),1);
-        tile(row,"02","SETTINGS","Controls & haptics",()->settings(),1);
-        tile(row,"03","EXIT","Close game",()->finish(),1);
-        addHint("Choose an operation. All controls fit this screen.");
-    }
-    private void playMenu(){
-        shell("MATCH FLOW","SELECT OPERATION","Create a room, join by code, or find players in your physical zone");
-        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);content.addView(row,new LinearLayout.LayoutParams(-1,-2));
-        tile(row,"A","CREATE MATCH","Host a zone + share code",()->createMatch(),1);
-        tile(row,"B","JOIN MATCH","Enter friend’s code",()->joinMatch(),1);
-        tile(row,"C","QUICKPLAY","30-second nearby scan",()->quickplay(),1);
-        tile(row,"↩","BACK","Main menu",()->home(),1);
-        addHint("Quickplay only searches physically nearby playable zones.");
-    }
+    private LinearLayout card(String title,String detail,int accent){LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setGravity(Gravity.CENTER);c.setPadding(dp(8),dp(5),dp(8),dp(5));GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF1B2533,0xFF101722});bg.setCornerRadius(dp(12));bg.setStroke(dp(1),accent==LIME?0x665C7D35:0x665E3A78);c.setBackground(bg);TextView t=text(title,15,accent,true);t.setGravity(Gravity.CENTER);c.addView(t);TextView d=text(detail,10,MUTED,false);d.setGravity(Gravity.CENTER);c.addView(d);return c;}
+    private void pair(String a,String da,String b,String db,Runnable ca,Runnable cb){LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.HORIZONTAL);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(92));rp.setMargins(0,dp(4),0,dp(4));content.addView(r,rp);LinearLayout x=card(a,da,LIME),y=card(b,db,PURPLE);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);p.setMargins(dp(3),0,dp(3),0);r.addView(x,p);r.addView(y,p);x.setOnClickListener(v->ca.run());y.setOnClickListener(v->cb.run());}
+    private void home(){shell("FIELD OPERATIONS","GPS • CAMERA • WALK-ONLY PLAY");pair("PLAY","Enter the field","SETTINGS","Controls & options",()->playMenu(),()->settings());cardButton("EXIT","Close Zone Hunt",()->finish());content.addView(text("CLASSIC FIELD INTERFACE • BUILD IN PROGRESS",10,MUTED,false));}
+    private void playMenu(){shell("GAME MODES","Choose an operation");pair("CREATE MATCH","Host a play zone","JOIN MATCH","Enter host code",()->createMatch(),()->joinMatch());pair("QUICKPLAY","Nearby-player scan","BACK","Main menu",()->quickplay(),()->home());content.addView(text("PLAYERS MUST BE PHYSICALLY INSIDE THE ZONE",10,MUTED,false));}
     private void createMatch(){
         shell("HOST SETUP","CREATE MATCH","Configure a local play area and start");
         TextView zoneText=text("PLAY ZONE RADIUS",14,GOLD,true);content.addView(zoneText);
@@ -107,6 +95,9 @@ public class MainActivity extends ComponentActivity {
     private void tileSingle(String title,String detail,Runnable action){LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setPadding(dp(12),dp(6),dp(12),dp(6));c.setBackgroundColor(PANEL);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(dp(2),dp(3),dp(2),dp(3));content.addView(c,p);TextView t=text(title,14,GOLD,true);c.addView(t);c.addView(text(detail,11,MUTED,false));c.setOnClickListener(v->action.run());}
     private Button button(String s,Runnable click){Button b=new Button(this);b.setText(s);b.setTextColor(WHITE);b.setBackgroundColor(PANEL2);b.setOnClickListener(v->click.run());return b;}
     private void addHint(String s){TextView h=text(s,11,MUTED,false);h.setGravity(Gravity.CENTER);content.addView(h);}
+    private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setPadding(0,dp(3),0,dp(3));return t;}
+    private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
+}    private void cardButton(String title,String detail,Runnable click){LinearLayout c=card(title,detail,LIME);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(56));p.setMargins(0,dp(4),0,dp(4));content.addView(c,p);c.setOnClickListener(v->click.run());}
     private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setPadding(0,dp(3),0,dp(3));return t;}
     private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
 }
