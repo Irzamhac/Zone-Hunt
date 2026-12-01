@@ -23,7 +23,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import java.util.Map;
 
 public class MainActivity extends ComponentActivity {
-    private static final int BG=0xFF080D12, PANEL=0xFF101A22, PANEL2=0xFF17242D, GOLD=0xFFC8A66A, WHITE=0xFFE9E5D8, MUTED=0xFF8E9AA1, GREEN=0xFF83B56B;
+    private static final int BG=0xFF080D12, PANEL=0xFF101A22, PANEL2=0xFF17242D, GOLD=0xFFC8A66A, WHITE=0xFFE9E5D8, MUTED=0xFF8E9AA1, GREEN=0xFF83B56B, LIME=GOLD, PURPLE=GREEN;
     private LinearLayout root, content;
     private int zone=250, duration=10;
     private final Handler handler=new Handler(Looper.getMainLooper());
@@ -41,7 +41,7 @@ public class MainActivity extends ComponentActivity {
             w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
         }
     }
-    private void shell(String eyebrow,String title,String subtitle){
+    private void shell(String title,String subtitle){shell("",title,subtitle);}\n    private void shell(String eyebrow,String title,String subtitle){
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(24),dp(12),dp(24),dp(12));root.setBackgroundColor(BG);
         TextView top=text("ZONE HUNT   //   FIELD SYSTEM",12,GOLD,true);top.setLetterSpacing(.14f);root.addView(top);
         TextView heading=text(title,25,WHITE,true);root.addView(heading);
@@ -93,9 +93,6 @@ public class MainActivity extends ComponentActivity {
     private void tileSingle(String title,String detail,Runnable action){LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setPadding(dp(12),dp(6),dp(12),dp(6));c.setBackgroundColor(PANEL);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(dp(2),dp(3),dp(2),dp(3));content.addView(c,p);TextView t=text(title,14,GOLD,true);c.addView(t);c.addView(text(detail,11,MUTED,false));c.setOnClickListener(v->action.run());}
     private Button button(String s,Runnable click){Button b=new Button(this);b.setText(s);b.setTextColor(WHITE);b.setBackgroundColor(PANEL2);b.setOnClickListener(v->click.run());return b;}
     private void addHint(String s){TextView h=text(s,11,MUTED,false);h.setGravity(Gravity.CENTER);content.addView(h);}
-    private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setPadding(0,dp(3),0,dp(3));return t;}
-    private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
-}    private void cardButton(String title,String detail,Runnable click){LinearLayout c=card(title,detail,LIME);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(56));p.setMargins(0,dp(4),0,dp(4));content.addView(c,p);c.setOnClickListener(v->click.run());}
     private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setPadding(0,dp(3),0,dp(3));return t;}
     private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
 }
