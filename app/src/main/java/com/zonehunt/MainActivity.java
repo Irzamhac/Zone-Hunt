@@ -29,18 +29,23 @@ public class MainActivity extends ComponentActivity {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final ActivityResultLauncher<String[]> perms=registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),this::permissionResult);
 
-    @Override protected void onCreate(Bundle b){super.onCreate(b); try { immersive(); home(); } catch (RuntimeException e) { showStartupError(e); }}
+    @Override protected void onCreate(Bundle b){super.onCreate(b); try { home(); } catch (RuntimeException e) { showStartupError(e); }}
     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);if(hasFocus)immersive();}
     private void immersive(){
-        Window w=getWindow();
-        w.setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        if(android.os.Build.VERSION.SDK_INT>=30){
-            android.view.WindowInsetsController controller=w.getInsetsController();
-            if(controller!=null){controller.hide(android.view.WindowInsets.Type.statusBars()|android.view.WindowInsets.Type.navigationBars());
-            controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);}
-        }else{
-            w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
-        }
+        try {
+            final View decor=getWindow().getDecorView();
+            decor.post(() -> {
+                if(android.os.Build.VERSION.SDK_INT>=30){
+                    android.view.WindowInsetsController controller=decor.getWindowInsetsController();
+                    if(controller!=null){
+                        controller.hide(android.view.WindowInsets.Type.statusBars()|android.view.WindowInsets.Type.navigationBars());
+                        controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    }
+                }else{
+                    decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+                }
+            });
+        } catch (RuntimeException ignored) { }
     }
     private void shell(String title,String subtitle){shell("",title,subtitle);}
     private void shell(String eyebrow,String title,String subtitle){
