@@ -58,16 +58,14 @@ public class MainActivity extends ComponentActivity {
     private void createMatch(){
         shell("HOST SETUP","CREATE MATCH","Configure a local play area and start");
         TextView zoneText=text("PLAY ZONE RADIUS",14,GOLD,true);content.addView(zoneText);
-        Button radius=button("ZONE  •  "+zone+" METERS",()->{zone=zone==100?250:zone==250?500:zone==500?1000:100;radiusTextUpdate();});
+        Button radius=button("ZONE  •  "+zone+" METERS  (TAP)",()->{zone=zone==100?250:zone==250?500:zone==500?1000:100;radius.setText("ZONE  •  "+zone+" METERS  (TAP)");});
         content.addView(radius);
-        final Button[] r={radius}; // compact selector; button label is updated below via listener replacement
-        radius.setOnClickListener(v->{zone=zone==100?250:zone==250?500:zone==500?1000:100;radius.setText("ZONE  •  "+zone+" METERS  (TAP)");});
-        Button time=button("MATCH LENGTH  •  "+duration+" MIN",()->{duration=duration==5?10:duration==10?15:30;time.setText("MATCH LENGTH  •  "+duration+" MIN");});content.addView(time);
+        final Button[] timeButton=new Button[1];
+        timeButton[0]=button("MATCH LENGTH  •  "+duration+" MIN  (TAP)",()->{duration=duration==5?10:duration==10?15:30;timeButton[0].setText("MATCH LENGTH  •  "+duration+" MIN  (TAP)");});content.addView(timeButton[0]);
         tileSingle("MAP / GPS ZONE","Map-based zone picker is not yet connected. Current GPS will be used as center.",()->Toast.makeText(this,"Map zone picker is not implemented yet.",Toast.LENGTH_LONG).show());
         tileSingle("START MATCH","Launch AR at current location",()->perms.launch(new String[]{Manifest.permission.CAMERA,Manifest.permission.ACCESS_FINE_LOCATION}));
         tileSingle("BACK","Return to mode selection",()->playMenu());
     }
-    private void radiusTextUpdate(){}
     private void joinMatch(){
         shell("JOIN OPERATIONS","JOIN MATCH","Enter the host’s match code");
         EditText code=new EditText(this);code.setSingleLine(true);code.setHint("MATCH CODE");code.setTextColor(WHITE);code.setHintTextColor(MUTED);code.setBackgroundColor(PANEL2);content.addView(code);
