@@ -41,7 +41,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
     private MatchEngine engine;
     private LocationManager locationManager;
     private double centerLat = Double.NaN, centerLon = Double.NaN;
-    private boolean gpsReady = false, tickerStarted = false; private final Runnable gpsTimeout = () -> { if(!gpsReady && statusText!=null) statusText.setText("GPS STILL SEARCHING — MOVE OUTDOORS, ENABLE PRECISE LOCATION, WAIT 30 SEC"); }; private final Runnable gpsTimeout = () -> { if(!gpsReady && statusText!=null) statusText.setText("GPS STILL SEARCHING — MOVE OUTDOORS, ENABLE PRECISE LOCATION, WAIT 30 SEC"); };
+    private boolean gpsReady = false, tickerStarted = false; private final Runnable gpsTimeout = () -> { if(!gpsReady && statusText!=null) statusText.setText("GPS STILL SEARCHING — MOVE OUTDOORS, ENABLE PRECISE LOCATION, WAIT 30 SEC"); };
     private TextView clockText, statusText, logText, ammoText, lootText;
     private RadarView radar;
     private int ammo=0, reserve=0, lootCollected=0, shots=0; private boolean weaponPicked=false; private Button interactButton; private TextView aimStatus; private int aimedLoot=-1; private final Button[] lootButtons=new Button[3]; private final boolean[] lootTaken=new boolean[3]; private final Handler aimHandler=new Handler(Looper.getMainLooper()); private Runnable aimRunnable;
@@ -89,11 +89,14 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         fire.setTextColor(0xFF0A0A12);
         fire.setBackgroundColor(YELLOW);
         fire.setOnClickListener(v -> {
-            if(!weaponPicked){ Toast.makeText(this,"Pick up a weapon first.",Toast.LENGTH_SHORT).show(); return; } if(ammo<=0){ Toast.makeText(this,"Magazine empty — reload.",Toast.LENGTH_SHORT).show(); return; }
-            ammo--; shots++; boolean hit=engine.fire(); updateAmmo();
-            android.content.SharedPreferences prefs=getSharedPreferences("zonehunt_settings",MODE_PRIVATE);
-            if(prefs.getBoolean("haptics",true)){Vibrator vib=(Vibrator)getSystemService(VIBRATOR_SERVICE); if(vib!=null&&vib.hasVibrator()) vib.vibrate(VibrationEffect.createOneShot(hit?100:45,VibrationEffect.DEFAULT_AMPLITUDE));}
-            if(hit) Toast.makeText(this,"HIT!",Toast.LENGTH_SHORT).show();
+            try {
+                if(!weaponPicked){ Toast.makeText(this,"Pick up a weapon first.",Toast.LENGTH_SHORT).show(); return; }
+                if(ammo<=0){ Toast.makeText(this,"Magazine empty — reload.",Toast.LENGTH_SHORT).show(); return; }
+                ammo--; shots++; boolean hit=engine.fire(); updateAmmo();
+                android.content.SharedPreferences prefs=getSharedPreferences("zonehunt_settings",MODE_PRIVATE);
+                if(prefs.getBoolean("haptics",true)){Vibrator vib=(Vibrator)getSystemService(VIBRATOR_SERVICE); if(vib!=null&&vib.hasVibrator()&&android.os.Build.VERSION.SDK_INT>=26) vib.vibrate(VibrationEffect.createOneShot(hit?100:45,VibrationEffect.DEFAULT_AMPLITUDE));}
+                if(hit) Toast.makeText(this,"HIT!",Toast.LENGTH_SHORT).show();
+            } catch (RuntimeException ex) { Toast.makeText(this,"Fire action failed safely: "+ex.getClass().getSimpleName(),Toast.LENGTH_LONG).show(); logText.setText("FIRE ERROR: "+ex.getMessage()); }
         });
         Button reload=new Button(this); reload.setText("RELOAD"); reload.setOnClickListener(v->{if(!weaponPicked){Toast.makeText(this,"No weapon equipped.",Toast.LENGTH_SHORT).show();return;}int needed=30-ammo;int loaded=Math.min(needed,reserve);ammo+=loaded;reserve-=loaded;updateAmmo();Toast.makeText(this,loaded>0?"Reloaded":"No reserve ammo",Toast.LENGTH_SHORT).show();});
         lootText=label(16,YELLOW);lootText.setText("LOOT 0");
@@ -148,25 +151,16 @@ public class MatchActivity extends ComponentActivity implements LocationListener
             pickup.setText(names[i] + "\nHOLD 2 SEC");
             final Handler holdHandler = new Handler(Looper.getMainLooper());
             final Runnable holdPickup = () -> {
-                if (lootTaken[index]) return;
-                lootTaken[index] = true;
-                lootCollected++;
-                if (index == 0) {
-                    weaponPicked = true;
-                    ammo = 30;
-                    reserve = 60;
-                } else if (index == 1) {
-                    reserve += 30;
-                } else {
-                    lootCollected += 0; // generic supply cache; counted as a pickup
-                }
-                pickup.setText("COLLECTED");
-                pickup.setEnabled(false);
-                lootText.setText("LOOT " + lootCollected);
-                updateAmmo();
-                Toast.makeText(this, index == 0 ? "Weapon equipped: 30 / 60" :
-                        index == 1 ? "Ammo +30 reserve" : "Supply cache collected",
-                        Toast.LENGTH_SHORT).show();
+                try {
+                    if (lootTaken[index] || isFinishing() || isDestroyed()) return;
+                    lootTaken[index] = true;
+                    lootCollected++;
+                    if (index == 0) { weaponPicked = true; ammo = 30; reserve = 60; }
+                    else if (index == 1) { reserve += 30; }
+                    pickup.setText("COLLECTED"); pickup.setEnabled(false);
+                    lootText.setText("LOOT " + lootCollected); updateAmmo();
+                    Toast.makeText(this, index == 0 ? "Weapon equipped: 30 / 60" : index == 1 ? "Ammo +30 reserve" : "Supply cache collected", Toast.LENGTH_SHORT).show();
+                } catch (RuntimeException ex) { Toast.makeText(this,"Pickup failed safely: "+ex.getClass().getSimpleName(),Toast.LENGTH_LONG).show(); if(logText!=null)logText.setText("PICKUP ERROR: "+ex.getMessage()); }
             };
             pickup.setOnTouchListener((view,event)->{
                 if(event.getAction()==android.view.MotionEvent.ACTION_DOWN){ pickup.setText("KEEP AIMING…"); holdHandler.postDelayed(holdPickup,2000); return true; }
