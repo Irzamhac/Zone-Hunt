@@ -108,12 +108,9 @@ public final class MatchEngine {
 
     /** The human fires at the nearest enemy in range. Returns true if a shot hit. */
     public boolean fire() {
-        if (phase != Phase.LIVE || !human.alive) return false;
+        if (phase != Phase.LIVE || !human.alive) { say("Weapon unavailable during hiding phase."); return false; }
         Player target = nearestEnemy(human, FIRE_RANGE_M);
-        if (target == null) {
-            say("No enemy in range.");
-            return false;
-        }
+        if (target == null) { say("SHOT FIRED — MISS. No target in range."); return false; }
         damage(target, HUMAN_HIT, human);
         checkWinner();
         return true;
