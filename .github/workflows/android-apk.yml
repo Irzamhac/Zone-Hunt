@@ -9,6 +9,7 @@ concurrency:
     branches: [ main ]
     paths:
       - 'app/**'
+      - 'ZoneHunt_Optimized_Models.zip'
       - '*.gradle'
       - 'gradle.properties'
       - '.github/workflows/android-apk.yml'
@@ -55,6 +56,13 @@ jobs:
           java -cp /tmp/zonehunt-engine com.zonehunt.EngineCheck | tee /tmp/zonehunt-engine/results.txt
           grep -q 'Zone damage test: human health 83' /tmp/zonehunt-engine/results.txt
           if grep -E 'invalid [1-9][0-9]*' /tmp/zonehunt-engine/results.txt; then exit 1; fi
+      - name: Extract 3D model assets
+        run: |
+          mkdir -p app/src/main/assets/models
+          unzip -o ZoneHunt_Optimized_Models.zip -d app/src/main/assets/models
+          test -s app/src/main/assets/models/pistol/service_pistol_4k.gltf
+          test -s app/src/main/assets/models/crate/old_military_crate_4k.gltf
+          echo '3D model assets extracted and verified.'
       - name: Build APK
         run: gradle assembleDebug --stacktrace
       - name: Validate APK package and signature
