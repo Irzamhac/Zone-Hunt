@@ -41,7 +41,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
     private MatchEngine engine;
     private LocationManager locationManager;
     private double centerLat = Double.NaN, centerLon = Double.NaN;
-    private boolean gpsReady = false, tickerStarted = false;
+    private boolean gpsReady = false, tickerStarted = false; private final Runnable gpsTimeout = () -> { if(!gpsReady && statusText!=null) statusText.setText("GPS STILL SEARCHING — MOVE OUTDOORS, ENABLE PRECISE LOCATION, WAIT 30 SEC"); };
     private TextView clockText, statusText, logText, ammoText, lootText;
     private RadarView radar;
     private int ammo=0, reserve=0, lootCollected=0, shots=0; private boolean weaponPicked=false; private Button interactButton; private TextView aimStatus; private int aimedLoot=-1; private final Button[] lootButtons=new Button[3]; private final boolean[] lootTaken=new boolean[3]; private final Handler aimHandler=new Handler(Looper.getMainLooper()); private Runnable aimRunnable;
@@ -134,9 +134,8 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         panel.setPadding(dp(6), dp(4), dp(6), dp(4));
         panel.setBackgroundColor(0x990A0A12);
         FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
-                dp(150), WRAP, Gravity.TOP | Gravity.END);
-        panelParams.topMargin = dp(92);
-        panelParams.rightMargin = dp(8);
+                dp(150), WRAP, Gravity.CENTER_VERTICAL | Gravity.END);
+        panelParams.rightMargin = dp(12);
         root.addView(panel, panelParams);
 
         String[] names = {"PICK UP WEAPON", "AMMO CACHE", "SUPPLY CACHE"};
@@ -279,7 +278,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
 
     @Override
     protected void onDestroy() {
-        ui.removeCallbacks(ticker);if(aimRunnable!=null)aimHandler.removeCallbacks(aimRunnable);
+        ui.removeCallbacks(ticker);ui.removeCallbacks(gpsTimeout);if(aimRunnable!=null)aimHandler.removeCallbacks(aimRunnable);
         if (locationManager != null) locationManager.removeUpdates(this);
         super.onDestroy();
     }
