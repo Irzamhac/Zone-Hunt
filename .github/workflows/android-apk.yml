@@ -6,7 +6,7 @@ concurrency:
 
 "on":
   push:
-    branches: [ main, fix/create-match-controls-and-hud ]
+    branches: [ main, fix/create-match-controls-and-hud, work/nakama-integration-foundation ]
     paths:
       - 'app/**'
       - '*.gradle'
@@ -54,7 +54,6 @@ jobs:
           test -f settings.gradle
           test -f app/build.gradle
           grep -q 'com.android.application' app/build.gradle
-          # assembleDebug is a standard Android Gradle task; avoid a separate dependency-resolving Gradle invocation here.
       - name: Run standalone match-engine checks
         run: |
           mkdir -p /tmp/zonehunt-engine
