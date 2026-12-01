@@ -134,8 +134,9 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         panel.setPadding(dp(6), dp(4), dp(6), dp(4));
         panel.setBackgroundColor(0x990A0A12);
         FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
-                dp(140), WRAP, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
-        panelParams.bottomMargin = dp(150);
+                dp(150), WRAP, Gravity.TOP | Gravity.END);
+        panelParams.topMargin = dp(92);
+        panelParams.rightMargin = dp(8);
         root.addView(panel, panelParams);
 
         String[] names = {"PICK UP WEAPON", "AMMO CACHE", "SUPPLY CACHE"};
