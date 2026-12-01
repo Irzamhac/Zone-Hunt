@@ -219,16 +219,16 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         }
         statusText.setText("SEARCHING GPS — OUTDOORS HELPS");
         try { Location last=locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER); if(last==null) last=locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER); if(last!=null && (!last.hasAccuracy() || last.getAccuracy()<=100f)) onLocationChanged(last); } catch(SecurityException ignored) {}
-        locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 1f, this);
-        try { locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 5f, this); } catch(IllegalArgumentException ignored) {}
+        try { locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 1f, this); } catch (SecurityException | IllegalArgumentException ex) { statusText.setText("GPS ACCESS UNAVAILABLE — CHECK LOCATION PERMISSIONS"); return; }
+        try { locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 5f, this); } catch (SecurityException | IllegalArgumentException ignored) { /* GPS provider remains active */ }
         ui.postDelayed(gpsTimeout,30000);
     }
 
     @Override
     public void onLocationChanged(Location loc) {
         // Reject poor GPS fixes before starting the match clock or establishing the zone center.
-        if (!gpsReady && loc.hasAccuracy() && loc.getAccuracy() > 100f) {
-            statusText.setText("GPS ACCURACY " + Math.round(loc.getAccuracy()) + " m — WAITING (≤100 m)");
+        if (!gpsReady && loc.hasAccuracy() && loc.getAccuracy() > 150f) {
+            statusText.setText("GPS ACCURACY " + Math.round(loc.getAccuracy()) + " m — WAITING (≤150 m)");
             return;
         }
         if (Double.isNaN(centerLat)) { // first acceptable fix defines this local prototype zone
