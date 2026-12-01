@@ -328,7 +328,8 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         @Override
         protected void onDraw(Canvas canvas) {
             float half = getWidth() / 2f;
-            float scale = half / (float) (MatchEngine.BASE_RADIUS_M * 1.1);
+            double viewRange = Math.max(zoneRadius, Math.hypot(meX, meY)) * 1.1;
+            float scale = half / (float) Math.max(1.0, viewRange);
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(0xFF161624);
             canvas.drawCircle(half, half, half, paint);
