@@ -119,6 +119,56 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         ui.post(ticker);
     }
 
+    /** Refresh ammunition HUD after pickup, firing, or reloading. */
+    private void updateAmmo() {
+        if (ammoText == null) return;
+        ammoText.setText((weaponPicked ? "WEAPON EQUIPPED" : "NO WEAPON")
+                + "   •   AMMO " + ammo + " / " + reserve + "   SHOTS " + shots);
+    }
+
+    /** Prototype loot controls: pickups are tap-to-collect HUD items, not AR-anchored objects yet. */
+    private void addLoot(FrameLayout root) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(6), dp(4), dp(6), dp(4));
+        panel.setBackgroundColor(0x990A0A12);
+        FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
+                dp(140), WRAP, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+        panelParams.bottomMargin = dp(150);
+        root.addView(panel, panelParams);
+
+        String[] names = {"PICK UP WEAPON", "AMMO CACHE", "SUPPLY CACHE"};
+        for (int i = 0; i < lootButtons.length; i++) {
+            final int index = i;
+            Button pickup = new Button(this);
+            lootButtons[i] = pickup;
+            pickup.setText(names[i]);
+            pickup.setTextSize(11);
+            pickup.setOnClickListener(v -> {
+                if (lootTaken[index]) return;
+                lootTaken[index] = true;
+                lootCollected++;
+                if (index == 0) {
+                    weaponPicked = true;
+                    ammo = 30;
+                    reserve = 60;
+                } else if (index == 1) {
+                    reserve += 30;
+                } else {
+                    lootCollected += 0; // generic supply cache; counted as a pickup
+                }
+                pickup.setText("COLLECTED");
+                pickup.setEnabled(false);
+                lootText.setText("LOOT " + lootCollected);
+                updateAmmo();
+                Toast.makeText(this, index == 0 ? "Weapon equipped: 30 / 60" :
+                        index == 1 ? "Ammo +30 reserve" : "Supply cache collected",
+                        Toast.LENGTH_SHORT).show();
+            });
+            panel.addView(pickup, new LinearLayout.LayoutParams(-1, WRAP));
+        }
+    }
+
     private void hideSystemBars() {
         try {
             final View decor=getWindow().getDecorView();
