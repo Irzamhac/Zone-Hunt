@@ -44,7 +44,7 @@ public final class MatchEngine {
     private final int matchSec;
     private Phase phase = Phase.HIDING;
     private int hideLeft = HIDE_SEC, elapsed, shrinkIndex, winner = -1;
-    private double radius = BASE_RADIUS_M;
+    private double startingRadius = BASE_RADIUS_M, radius = BASE_RADIUS_M;
     private double botAggression = 0.10; // chance per second that a bot fires
 
     /** sizeA and sizeB are 1 to 4. Player 0 is the human on Team A. */
@@ -68,7 +68,8 @@ public final class MatchEngine {
     }
 
     public void setZoneRadius(double meters) {
-        radius = Math.max(50, Math.min(2000, meters));
+        startingRadius = Math.max(50, Math.min(2000, meters));
+        radius = startingRadius;
         // Re-place bots after radius changes so they spawn inside the selected zone.
         for (Player p : players) if (p.bot) placeInZone(p);
     }
@@ -120,7 +121,7 @@ public final class MatchEngine {
 
     private void applyShrinks() {
         while (shrinkIndex < SHRINK_AT.length && elapsed >= SHRINK_AT[shrinkIndex] * matchSec) {
-            radius = BASE_RADIUS_M * Math.sqrt(AREA_LEFT[shrinkIndex]);
+            radius = startingRadius * Math.sqrt(AREA_LEFT[shrinkIndex]);
             say("Zone shrinks to " + Math.round(radius) + " m. Players outside take "
                     + ZONE_DAMAGE[shrinkIndex] + " damage.");
             for (Player p : new ArrayList<>(players)) {
