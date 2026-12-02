@@ -6,6 +6,9 @@ import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebChromeClient;
+import android.webkit.GeolocationPermissions;
+import android.content.pm.PackageManager;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
@@ -19,6 +22,13 @@ public class MapPickerActivity extends Activity {
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setGeolocationEnabled(true);
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                boolean granted = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED || checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;
+                callback.invoke(origin, granted, false);
+            }
+        });
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new Bridge(), "ZoneHunt");
         setContentView(web);
@@ -43,7 +53,7 @@ public class MapPickerActivity extends Activity {
         + "function undoPoint(){if(points.length){points.pop();if(poly)map.removeLayer(poly);poly=points.length?L.polygon(points,{color:'#c8a66a',fillOpacity:.18}).addTo(map):null;finished=false;}}"
         + "function finishPolygon(){if(mode!=='polygon'||points.length<3){alert('Add at least three boundary points first.');return;}finished=true;document.getElementById('hint').textContent='Custom boundary ready: '+points.length+' points.';}"
         + "function locate(){if(!navigator.geolocation){alert('Location is unavailable. Pan the map manually.');return;}navigator.geolocation.getCurrentPosition(p=>{centre=L.latLng(p.coords.latitude,p.coords.longitude);map.setView(centre,17);if(mode==='circle')drawCircle();},()=>alert('Location permission or GPS unavailable. Pan the map manually.'),{enableHighAccuracy:true,timeout:12000});}"
-        + "function save(){if(mode==='circle'){if(!centre){alert('Tap the map to choose the zone centre.');return;}ZoneHunt.saveCircle(centre.lat,centre.lng,parseInt(document.getElementById('radius').value));}else{if(!finished||points.length<3){alert('Finish a boundary with at least three points first.');return;}ZoneHunt.savePolygon(JSON.stringify(points));}}</script></body></html>";
+        + "function save(){if(mode==='circle'){if(!centre){alert('Tap the map to choose the zone centre.');return;}ZoneHunt.saveCircle(centre.lat,centre.lng,parseInt(document.getElementById('radius').value));}else{if(!finished||points.length<3){alert('Finish a boundary with at least three points first.');return;}let lat=0,lon=0;points.forEach(p=>{lat+=p[0];lon+=p[1]});lat/=points.length;lon/=points.length;ZoneHunt.savePolygon(lat,lon,JSON.stringify(points));}}</script></body></html>";
     }
 
     private class Bridge {
@@ -56,11 +66,11 @@ public class MapPickerActivity extends Activity {
                 setResult(RESULT_OK,data); finish();
             });
         }
-        @JavascriptInterface public void savePolygon(String points) {
+        @JavascriptInterface public void savePolygon(double centerLat,double centerLon,String points) {
             runOnUiThread(() -> {
                 if(points==null||points.length()<10){Toast.makeText(MapPickerActivity.this,"Invalid boundary.",Toast.LENGTH_SHORT).show();return;}
                 android.content.Intent data=new android.content.Intent();
-                data.putExtra("zoneShape","polygon"); data.putExtra("zonePolygon",points);
+                data.putExtra("zoneShape","polygon"); data.putExtra("zonePolygon",points); data.putExtra("zoneLat",centerLat); data.putExtra("zoneLon",centerLon);
                 setResult(RESULT_OK,data); finish();
             });
         }
