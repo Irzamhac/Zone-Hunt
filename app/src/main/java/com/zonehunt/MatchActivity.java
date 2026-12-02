@@ -66,7 +66,9 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         int sizeB = getIntent().getIntExtra("sizeB", 1);
         int matchSeconds = getIntent().getIntExtra("duration", MatchEngine.DEFAULT_MATCH_SEC);
         engine = new MatchEngine(sizeA, sizeB, matchSeconds, this);
-        engine.setZoneRadius(getIntent().getIntExtra("zone", (int) MatchEngine.BASE_RADIUS_M));\n        centerLat=getIntent().getDoubleExtra("zoneLat",Double.NaN);\n        centerLon=getIntent().getDoubleExtra("zoneLon",Double.NaN);
+        engine.setZoneRadius(getIntent().getIntExtra("zone", (int) MatchEngine.BASE_RADIUS_M));
+        centerLat=getIntent().getDoubleExtra("zoneLat",Double.NaN);
+        centerLon=getIntent().getDoubleExtra("zoneLon",Double.NaN);
 
         PreviewView preview = new PreviewView(this);
         clockText = label(18, LIME);
