@@ -29,7 +29,9 @@ public class MainActivity extends ComponentActivity {
     private double selectedZoneLat=Double.NaN, selectedZoneLon=Double.NaN;
     private static final int MAP_PICKER_REQUEST=410;
     private final Handler handler=new Handler(Looper.getMainLooper());
-    private final ActivityResultLauncher<String[]> perms=registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),this::permissionResult);\n    private final ActivityResultLauncher<String[]> startupPerms=registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> { /* Permissions are requested at startup; match launch remains user-controlled. */ });\n    private String selectedZoneShape="circle", selectedZonePolygon="";
+    private final ActivityResultLauncher<String[]> perms=registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),this::permissionResult);
+    private final ActivityResultLauncher<String[]> startupPerms=registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> { /* Permissions are requested at startup; match launch remains user-controlled. */ });
+    private String selectedZoneShape="circle", selectedZonePolygon="";
 
     @Override protected void onCreate(Bundle b){super.onCreate(b); try { home(); startupPerms.launch(new String[]{Manifest.permission.CAMERA,Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION}); } catch (RuntimeException e) { showStartupError(e); }}
     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);if(hasFocus)immersive();}
@@ -109,7 +111,11 @@ public class MainActivity extends ComponentActivity {
     private void addHint(String s){TextView h=text(s,11,MUTED,false);h.setGravity(Gravity.CENTER);content.addView(h);}
     private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setPadding(0,dp(3),0,dp(3));return t;}
     private void showStartupError(RuntimeException e){
-        TextView error=new TextView(this);error.setTextColor(WHITE);error.setTextSize(16);error.setPadding(dp(20),dp(20),dp(20),dp(20));error.setText("ZONE HUNT STARTUP ERROR\n\n"+e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())+"\n\nPlease send this screen to the developer.");setContentView(error);}
+        TextView error=new TextView(this);error.setTextColor(WHITE);error.setTextSize(16);error.setPadding(dp(20),dp(20),dp(20),dp(20));error.setText("ZONE HUNT STARTUP ERROR
+
+"+e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())+"
+
+Please send this screen to the developer.");setContentView(error);}
     private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
 }
 // CI fix note: keep shell() overload declarations separated by real source newlines.
