@@ -25,7 +25,9 @@ import java.util.Map;
 public class MainActivity extends ComponentActivity {
     private static final int BG=0xFF080D12, PANEL=0xFF101A22, PANEL2=0xFF17242D, GOLD=0xFFC8A66A, WHITE=0xFFE9E5D8, MUTED=0xFF8E9AA1, GREEN=0xFF83B56B, LIME=GOLD, PURPLE=GREEN;
     private LinearLayout root, content;
-    private int zone=250, duration=10;\n    private double selectedZoneLat=Double.NaN, selectedZoneLon=Double.NaN;\n    private static final int MAP_PICKER_REQUEST=410;
+    private int zone=250, duration=10;
+    private double selectedZoneLat=Double.NaN, selectedZoneLon=Double.NaN;
+    private static final int MAP_PICKER_REQUEST=410;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final ActivityResultLauncher<String[]> perms=registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),this::permissionResult);
 
@@ -96,7 +98,8 @@ public class MainActivity extends ComponentActivity {
         tileSingle("BACK","Return to main menu",()->home());
     }
     private void rules(){shell("FIELD MANUAL","GAMEPLAY RULES","Current prototype functionality");addHint("Move physically using GPS. The virtual radar is not a joystick.");addHint("Loot cards are tap-to-collect prototype pickups.");addHint("FIRE consumes ammunition; hit/miss is reported separately.");addHint("Reload refills from reserve ammunition.");addHint("Quickplay and Join Match are not connected to online services.");addHint("Camera is a preview; no spatial AR anchors or real-person detection.");addHint("Never use this prototype in unsafe locations; it cannot identify hazards.");tileSingle("BACK","Settings",()->settings());}
-    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){super.onActivityResult(requestCode,resultCode,data);if(requestCode==MAP_PICKER_REQUEST&&resultCode==RESULT_OK&&data!=null){selectedZoneLat=data.getDoubleExtra("zoneLat",Double.NaN);selectedZoneLon=data.getDoubleExtra("zoneLon",Double.NaN);zone=data.getIntExtra("zoneRadius",zone);Toast.makeText(this,"Zone selected: "+zone+" m radius",Toast.LENGTH_LONG).show();createMatch();}}\n    private void permissionResult(Map<String,Boolean> m){if(Boolean.TRUE.equals(m.get(Manifest.permission.CAMERA))&&Boolean.TRUE.equals(m.get(Manifest.permission.ACCESS_FINE_LOCATION))){Intent i=new Intent(this,MatchActivity.class);i.putExtra("zone",zone);i.putExtra("duration",duration*60);i.putExtra("sizeA",1);i.putExtra("sizeB",1); if(!Double.isNaN(selectedZoneLat)){i.putExtra("zoneLat",selectedZoneLat);i.putExtra("zoneLon",selectedZoneLon);} startActivity(i);}else Toast.makeText(this,"Camera permission and PRECISE location are required. Approximate location alone is not enough for this GPS prototype.",Toast.LENGTH_LONG).show();}
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){super.onActivityResult(requestCode,resultCode,data);if(requestCode==MAP_PICKER_REQUEST&&resultCode==RESULT_OK&&data!=null){selectedZoneLat=data.getDoubleExtra("zoneLat",Double.NaN);selectedZoneLon=data.getDoubleExtra("zoneLon",Double.NaN);zone=data.getIntExtra("zoneRadius",zone);Toast.makeText(this,"Zone selected: "+zone+" m radius",Toast.LENGTH_LONG).show();createMatch();}}
+    private void permissionResult(Map<String,Boolean> m){if(Boolean.TRUE.equals(m.get(Manifest.permission.CAMERA))&&Boolean.TRUE.equals(m.get(Manifest.permission.ACCESS_FINE_LOCATION))){Intent i=new Intent(this,MatchActivity.class);i.putExtra("zone",zone);i.putExtra("duration",duration*60);i.putExtra("sizeA",1);i.putExtra("sizeB",1); if(!Double.isNaN(selectedZoneLat)){i.putExtra("zoneLat",selectedZoneLat);i.putExtra("zoneLon",selectedZoneLon);} startActivity(i);}else Toast.makeText(this,"Camera permission and PRECISE location are required. Approximate location alone is not enough for this GPS prototype.",Toast.LENGTH_LONG).show();}
     private void tile(LinearLayout parent,String code,String title,String detail,Runnable action,int weight){
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER);card.setPadding(dp(12),dp(10),dp(12),dp(10));card.setBackgroundColor(PANEL);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(124),weight);p.setMargins(dp(5),dp(5),dp(5),dp(5));parent.addView(card,p);
         TextView num=text(code,12,GOLD,true);num.setGravity(Gravity.CENTER);card.addView(num);TextView t=text(title,16,WHITE,true);t.setGravity(Gravity.CENTER);card.addView(t);TextView d=text(detail,11,MUTED,false);d.setGravity(Gravity.CENTER);card.addView(d);View stripe=new View(this);stripe.setBackgroundColor(GOLD);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(32),dp(2));sp.gravity=Gravity.CENTER;sp.topMargin=dp(8);card.addView(stripe,sp);card.setOnClickListener(v->action.run());card.setFocusable(true);
@@ -106,7 +109,11 @@ public class MainActivity extends ComponentActivity {
     private void addHint(String s){TextView h=text(s,11,MUTED,false);h.setGravity(Gravity.CENTER);content.addView(h);}
     private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setPadding(0,dp(3),0,dp(3));return t;}
     private void showStartupError(RuntimeException e){
-        TextView error=new TextView(this);error.setTextColor(WHITE);error.setTextSize(16);error.setPadding(dp(20),dp(20),dp(20),dp(20));error.setText("ZONE HUNT STARTUP ERROR\n\n"+e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())+"\n\nPlease send this screen to the developer.");setContentView(error);}
+        TextView error=new TextView(this);error.setTextColor(WHITE);error.setTextSize(16);error.setPadding(dp(20),dp(20),dp(20),dp(20));error.setText("ZONE HUNT STARTUP ERROR
+
+"+e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())+"
+
+Please send this screen to the developer.");setContentView(error);}
     private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
 }
 // CI fix note: keep shell() overload declarations separated by real source newlines.
