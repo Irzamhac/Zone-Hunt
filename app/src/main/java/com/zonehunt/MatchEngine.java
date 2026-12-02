@@ -46,6 +46,7 @@ public final class MatchEngine {
     private double radius = BASE_RADIUS_M;
     private double initialRadius = BASE_RADIUS_M;
     private double botAggression = 0.10; // chance per second that a bot fires
+    private double[][] originalPolygon;
 
     /** sizeA and sizeB are 1 to 4. Player 0 is the human on Team A. */
     public MatchEngine(int sizeA, int sizeB, int matchSec, Listener listener) {
@@ -72,7 +73,22 @@ public final class MatchEngine {
         initialRadius = radius;
         shrinkIndex = 0;
         // Re-place bots after radius changes so they spawn inside the selected zone.
+        originalPolygon = null;
         for (Player p : players) if (p.bot) placeInZone(p);
+    }
+
+    public void setZonePolygon(double[][] vertices) {
+        if (vertices == null || vertices.length < 3) return;
+        originalPolygon = new double[vertices.length][2];
+        double max = 0;
+        for (int i=0;i<vertices.length;i++) {
+            originalPolygon[i][0] = vertices[i][0];
+            originalPolygon[i][1] = vertices[i][1];
+            max = Math.max(max, Math.hypot(vertices[i][0], vertices[i][1]));
+        }
+        initialRadius = Math.max(50, max);
+        radius = initialRadius;
+        shrinkIndex = 0;
     }
 
     public void setHumanPosition(double x, double y) {
@@ -123,7 +139,8 @@ public final class MatchEngine {
     private void applyShrinks() {
         while (shrinkIndex < SHRINK_STAGES && elapsed >= Math.max(1, (matchSec * (shrinkIndex + 1)) / SHRINK_STAGES)) {
             shrinkIndex++;
-            radius = initialRadius * (SHRINK_STAGES - shrinkIndex) / (double) SHRINK_STAGES;
+            double factor = Math.max(0.01, (SHRINK_STAGES - shrinkIndex) / (double) SHRINK_STAGES);
+            radius = initialRadius * factor;
             say("ZONE " + shrinkIndex + "/5 CLOSING — safe radius " + Math.round(radius) + " m.");
             for (Player p : new ArrayList<>(players)) {
                 if (p.alive && outside(p)) damage(p, ZONE_DAMAGE[shrinkIndex - 1], null);
@@ -190,7 +207,16 @@ public final class MatchEngine {
     }
 
     private boolean outside(Player p) {
-        return Math.hypot(p.x, p.y) > radius;
+        if (originalPolygon == null) return Math.hypot(p.x, p.y) > radius;
+        double factor = radius / initialRadius;
+        boolean inside = false;
+        for (int i=0,j=originalPolygon.length-1;i<originalPolygon.length;j=i++) {
+            double xi=originalPolygon[i][0]*factor, yi=originalPolygon[i][1]*factor;
+            double xj=originalPolygon[j][0]*factor, yj=originalPolygon[j][1]*factor;
+            boolean crosses=((yi>p.y)!=(yj>p.y)) && (p.x < (xj-xi)*(p.y-yi)/((yj-yi)==0?1e-9:(yj-yi))+xi);
+            if(crosses) inside=!inside;
+        }
+        return !inside;
     }
 
     /** A team wins when every player on the other team is eliminated. */
