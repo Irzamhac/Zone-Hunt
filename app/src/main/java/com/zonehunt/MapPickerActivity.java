@@ -4,6 +4,8 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
+import android.webkit.GeolocationPermissions;
+import android.content.pm.PackageManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -15,6 +17,8 @@ public class MapPickerActivity extends Activity {
     private WebView web;
     private double selectedLat = Double.NaN, selectedLon = Double.NaN;
     private int radius = 250;
+    private GeolocationPermissions.Callback geoCallback;
+    private String geoOrigin;
 
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
     @Override protected void onCreate(Bundle state) {
@@ -23,7 +27,18 @@ public class MapPickerActivity extends Activity {
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
-        web.setWebChromeClient(new WebChromeClient());
+        web.getSettings().setGeolocationEnabled(true);
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                        || checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    callback.invoke(origin, true, false);
+                } else {
+                    geoOrigin = origin; geoCallback = callback;
+                    requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION}, 71);
+                }
+            }
+        });
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new Bridge(), "ZoneHunt");
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
@@ -61,6 +76,15 @@ public class MapPickerActivity extends Activity {
                 setResult(RESULT_OK, data);
                 finish();
             });
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 71 && geoCallback != null) {
+            boolean granted = false;
+            for (int result : grantResults) if (result == PackageManager.PERMISSION_GRANTED) granted = true;
+            geoCallback.invoke(geoOrigin, granted, false); geoCallback = null; geoOrigin = null;
         }
     }
 
