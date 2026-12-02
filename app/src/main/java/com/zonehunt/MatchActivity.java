@@ -339,8 +339,10 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         private boolean ready=false;
         private double cLat=30.3753,cLon=69.3451,pLat=Double.NaN,pLon=Double.NaN,radius=125;
         private int stage=0;
+        private String polygonJson;
         MapRadarView(Context context) {
             super(context);
+            polygonJson=getIntent().getStringExtra("zonePolygon");
             getSettings().setJavaScriptEnabled(true);
             setBackgroundColor(0xFF101820);
             setClipToOutline(true);
@@ -355,9 +357,9 @@ public class MatchActivity extends ComponentActivity implements LocationListener
             radius=Math.max(5,r);stage=st;
             if(ready) evaluateJavascript(stateJs(),null);
         }
-        private String stateJs(){return "window.setState("+cLat+","+cLon+","+pLat+","+pLon+","+radius+","+stage+");";}
+        private String stateJs(){return "window.setState("+cLat+","+cLon+","+pLat+","+pLon+","+radius+","+stage+");"+(polygonJson==null?"":"window.setPolygon(\u0027"+polygonJson+"\u0027);");}
         private String html(boolean zoom) {
-            return "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'><link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'><script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script><style>html,body,#map{height:100%;margin:0;background:#101820}.tag{position:absolute;z-index:900;top:6px;left:6px;background:#101a22dd;color:white;padding:5px 7px;border-radius:7px;font:11px sans-serif}</style></head><body><div id='map'></div><div class='tag' id='tag'>ZONE MAP</div><script>let map=L.map('map',{zoomControl:"+ (zoom?"true":"false") +"}).setView([30.3753,71],15);L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'OpenStreetMap contributors / CARTO'}).addTo(map);let z=null,p=null;window.setState=(a,b,c,d,r,s)=>{if(z)map.removeLayer(z);z=L.circle([a,b],{radius:r,color:'#b026ff',weight:3,fillOpacity:.08}).addTo(map);if(Number.isFinite(c)&&Number.isFinite(d)){if(p)map.removeLayer(p);p=L.circleMarker([c,d],{radius:7,color:'#39ff14',fillColor:'#39ff14',fillOpacity:1}).addTo(map)}document.getElementById('tag').textContent='ZONE '+s+'/5 • '+Math.round(r)+' m';if(!window.fitted){map.setView([a,b],16);window.fitted=true}};</script></body></html>";
+            return "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'><link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'><script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script><style>html,body,#map{height:100%;margin:0;background:#101820}.tag{position:absolute;z-index:900;top:6px;left:6px;background:#101a22dd;color:white;padding:5px 7px;border-radius:7px;font:11px sans-serif}</style></head><body><div id='map'></div><div class='tag' id='tag'>ZONE MAP</div><script>let map=L.map('map',{zoomControl:"+ (zoom?"true":"false") +"}).setView([30.3753,71],15);L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'OpenStreetMap contributors / CARTO'}).addTo(map);let z=null,p=null,boundary=null;window.setPolygon=(j)=>{if(boundary)map.removeLayer(boundary);try{let pts=JSON.parse(j);boundary=L.polygon(pts,{color:'#c8a66a',weight:3,fillOpacity:.08}).addTo(map)}catch(e){}};window.setState=(a,b,c,d,r,s)=>{if(z)map.removeLayer(z);z=L.circle([a,b],{radius:r,color:'#b026ff',weight:3,fillOpacity:.08}).addTo(map);if(Number.isFinite(c)&&Number.isFinite(d)){if(p)map.removeLayer(p);p=L.circleMarker([c,d],{radius:7,color:'#39ff14',fillColor:'#39ff14',fillOpacity:1}).addTo(map)}document.getElementById('tag').textContent='ZONE '+s+'/5 • '+Math.round(r)+' m';if(!window.fitted){map.setView([a,b],16);window.fitted=true}};</script></body></html>";
         }
         private void openExpanded(){
             Dialog d=new Dialog(MatchActivity.this);
