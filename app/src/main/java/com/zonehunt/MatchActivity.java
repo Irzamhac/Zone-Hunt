@@ -32,6 +32,11 @@ import androidx.core.content.ContextCompat;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONException;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.app.Dialog;
 
 public class MatchActivity extends ComponentActivity implements LocationListener, MatchEngine.Listener {
     static final int LIME = 0xFF39FF14, YELLOW = 0xFFFFF01F, PURPLE = 0xFFB026FF;
@@ -43,6 +48,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
     private double centerLat = Double.NaN, centerLon = Double.NaN;
     private boolean gpsReady = false, tickerStarted = false;
     private double lastLocationLat=Double.NaN, lastLocationLon=Double.NaN;
+    private boolean resultShown=false; private int lastZoneNotice=-1;
     private TextView clockText, statusText, logText, ammoText, lootText;
     private MapRadarView radar;
     private int ammo=0, reserve=0, lootCollected=0, shots=0; private boolean weaponPicked=false; private Button interactButton; private TextView aimStatus; private int aimedLoot=-1; private final Button[] lootButtons=new Button[3]; private final boolean[] lootTaken=new boolean[3]; private final Handler aimHandler=new Handler(Looper.getMainLooper()); private Runnable aimRunnable;
@@ -51,8 +57,8 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         @Override public void run() {
             engine.tick();
             refresh();
-            if (engine.getPhase() == MatchEngine.Phase.ENDED) {
-                ui.postDelayed(MatchActivity.this::finishWithResult, 2500);
+            if (!engine.getHuman().alive || engine.getPhase() == MatchEngine.Phase.ENDED) {
+                if(!resultShown) ui.postDelayed(MatchActivity.this::finishWithResult, 250);
             } else {
                 ui.postDelayed(this, 1000);
             }
@@ -70,6 +76,13 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         engine.setZoneRadius(getIntent().getIntExtra("zone", (int) MatchEngine.BASE_RADIUS_M));
         centerLat=getIntent().getDoubleExtra("zoneLat",Double.NaN);
         centerLon=getIntent().getDoubleExtra("zoneLon",Double.NaN);
+        String polygonJson=getIntent().getStringExtra("zonePolygon");
+        if(polygonJson!=null && !polygonJson.isEmpty() && !Double.isNaN(centerLat)) {
+            try { JSONArray a=new JSONArray(polygonJson); double[][] pts=new double[a.length()][2];
+                for(int n=0;n<a.length();n++){JSONArray p=a.getJSONArray(n);pts[n][0]=(p.getDouble(1)-centerLon)*111320.0*Math.cos(Math.toRadians(centerLat));pts[n][1]=(p.getDouble(0)-centerLat)*111320.0;}
+                engine.setZonePolygon(pts);
+            } catch(JSONException ignored) { }
+        }
 
         PreviewView preview = new PreviewView(this);
         clockText = label(18, LIME);
@@ -271,9 +284,15 @@ public class MatchActivity extends ComponentActivity implements LocationListener
             statusText.setTextColor(LIME);
         }
         radar.updateZone(centerLat, centerLon, lastLocationLat, lastLocationLon, engine.getRadius(), engine.getShrinkStage());
+        int next=engine.getSecondsToNextShrink();
+        if(engine.getPhase()==MatchEngine.Phase.LIVE && engine.getElapsed()>0 && engine.getElapsed()%30==0 && lastZoneNotice!=engine.getElapsed()) {
+            lastZoneNotice=engine.getElapsed();
+            if(next>0) Toast.makeText(this,"ZONE "+(engine.getShrinkStage()+1)+"/5 closes in "+next+" seconds.",Toast.LENGTH_LONG).show();
+        }
     }
 
     private void finishWithResult() {
+        if(resultShown)return; resultShown=true; ui.removeCallbacks(ticker);
         TextView title=label(28,YELLOW);
         title.setText(engine.getHuman().alive ? "MATCH COMPLETE" : "GAME OVER");
         title.setGravity(Gravity.CENTER);
