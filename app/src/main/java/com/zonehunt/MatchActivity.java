@@ -354,7 +354,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         void updateZone(double clat,double clon,double plat,double plon,double r,int st) {
             if(Double.isFinite(clat)&&Double.isFinite(clon)){cLat=clat;cLon=clon;}
             if(Double.isFinite(plat)&&Double.isFinite(plon)){pLat=plat;pLon=plon;}
-            radius=Math.max(5,r);stage=st;
+            radius=Math.max(0,r);stage=st;
             if(ready) evaluateJavascript(stateJs(),null);
         }
         private String stateJs(){return "window.setState("+cLat+","+cLon+","+pLat+","+pLon+","+radius+","+stage+");"+(polygonJson==null?"":"window.setPolygon("+JSON.stringify(polygonJson)+");");}
