@@ -4,6 +4,10 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
@@ -56,6 +60,7 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
     private volatile boolean sessionReady = false;
     private TextView status;
     private TextView detectionText;
+    private DetectionOverlayView detectionOverlay;
     private ObjectDetector detector;
     private final AtomicBoolean detectionBusy = new AtomicBoolean(false);
     private int frameCounter = 0;
@@ -92,6 +97,8 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
         surface.setRenderer(this);
         surface.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
         root.addView(surface, new FrameLayout.LayoutParams(-1, -1));
+        detectionOverlay = new DetectionOverlayView(this);
+        root.addView(detectionOverlay, new FrameLayout.LayoutParams(-1, -1));
 
         status = new TextView(this);
         status.setTextColor(Color.WHITE);
@@ -296,10 +303,13 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
         android.media.Image image = null;
         try {
             image = frame.acquireCameraImage();
+            final int sourceWidth = image.getWidth();
+            final int sourceHeight = image.getHeight();
             InputImage input = InputImage.fromMediaImage(image, 0);
             android.media.Image owned = image;
             detector.process(input)
                     .addOnSuccessListener(objects -> {
+                        detectionOverlay.setDetections(objects, sourceWidth, sourceHeight);
                         StringBuilder labels = new StringBuilder("Objects: ");
                         if (objects.isEmpty()) labels.append("none recognized");
                         for (DetectedObject object : objects) {
@@ -322,6 +332,46 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
         } catch (Exception e) {
             if (image != null) image.close();
             detectionBusy.set(false);
+        }
+    }
+
+
+    private static class DetectionOverlayView extends View {
+        private final Paint boxPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private List<DetectedObject> detections = new ArrayList<>();
+        private int sourceWidth = 1, sourceHeight = 1;
+
+        DetectionOverlayView(Activity context) {
+            super(context);
+            setWillNotDraw(false);
+            boxPaint.setColor(Color.rgb(80, 255, 170));
+            boxPaint.setStyle(Paint.Style.STROKE);
+            boxPaint.setStrokeWidth(4f);
+            labelPaint.setColor(Color.WHITE);
+            labelPaint.setTextSize(30f);
+            labelPaint.setShadowLayer(4f, 1f, 1f, Color.BLACK);
+        }
+
+        void setDetections(List<DetectedObject> objects, int width, int height) {
+            detections = new ArrayList<>(objects);
+            sourceWidth = Math.max(1, width);
+            sourceHeight = Math.max(1, height);
+            postInvalidate();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (detections.isEmpty()) return;
+            float sx = getWidth() / (float) sourceWidth;
+            float sy = getHeight() / (float) sourceHeight;
+            for (DetectedObject object : detections) {
+                Rect b = object.getBoundingBox();
+                RectF box = new RectF(b.left * sx, b.top * sy, b.right * sx, b.bottom * sy);
+                canvas.drawRect(box, boxPaint);
+                String label = object.getLabels().isEmpty() ? "Object" : object.getLabels().get(0).getText();
+                canvas.drawText(label, box.left, Math.max(32f, box.top - 8f), labelPaint);
+            }
         }
     }
 
