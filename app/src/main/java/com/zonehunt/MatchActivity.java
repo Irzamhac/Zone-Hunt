@@ -42,8 +42,9 @@ public class MatchActivity extends ComponentActivity implements LocationListener
     private LocationManager locationManager;
     private double centerLat = Double.NaN, centerLon = Double.NaN;
     private boolean gpsReady = false, tickerStarted = false;
+    private double lastLocationLat=Double.NaN, lastLocationLon=Double.NaN;
     private TextView clockText, statusText, logText, ammoText, lootText;
-    private RadarView radar;
+    private MapRadarView radar;
     private int ammo=0, reserve=0, lootCollected=0, shots=0; private boolean weaponPicked=false; private Button interactButton; private TextView aimStatus; private int aimedLoot=-1; private final Button[] lootButtons=new Button[3]; private final boolean[] lootTaken=new boolean[3]; private final Handler aimHandler=new Handler(Looper.getMainLooper()); private Runnable aimRunnable;
 
     private final Runnable ticker = new Runnable() {
@@ -74,7 +75,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         clockText = label(18, LIME);
         statusText = label(18, LIME);
         logText = label(14, 0xFFF2F2F8);
-        radar = new RadarView(this);
+        radar = new MapRadarView(this);
 
         TextView crosshair = label(44, LIME);
         crosshair.setText("+");
@@ -230,6 +231,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
             centerLat = loc.getLatitude();
             centerLon = loc.getLongitude();
         }
+        lastLocationLat=loc.getLatitude(); lastLocationLon=loc.getLongitude();
         double dy = (loc.getLatitude() - centerLat) * 111320.0;
         double dx = (loc.getLongitude() - centerLon) * 111320.0 * Math.cos(Math.toRadians(centerLat));
         engine.setHumanPosition(dx, dy);
@@ -261,21 +263,27 @@ public class MatchActivity extends ComponentActivity implements LocationListener
             statusText.setText("HIDE: " + engine.getHideLeft() + " s  •  SKIP UNAVAILABLE");
             statusText.setTextColor(LIME);
         } else if (grace >= 0) {
-            statusText.setText("OUTSIDE ZONE: " + grace + " s TO RETURN");
+            statusText.setText("RETURN TO COMBAT ZONE — " + grace + " SECONDS LEFT");
             statusText.setTextColor(YELLOW);
         } else {
             statusText.setText("TEAM A " + engine.aliveOnTeam(0) + " alive  |  TEAM B "
                     + engine.aliveOnTeam(1) + " alive");
             statusText.setTextColor(LIME);
         }
-        radar.update(me.x, me.y, engine.getRadius());
+        radar.updateZone(centerLat, centerLon, lastLocationLat, lastLocationLon, engine.getRadius(), engine.getShrinkStage());
     }
 
     private void finishWithResult() {
-        int w = engine.getWinner();
-        String text = w == MatchEngine.DRAW ? "Draw" : (w == 0 ? "Team A wins" : "Team B wins");
-        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
-        finish();
+        TextView title=label(28,YELLOW);
+        title.setText(engine.getHuman().alive ? "MATCH COMPLETE" : "GAME OVER");
+        title.setGravity(Gravity.CENTER);
+        TextView detail=label(16,0xFFF2F2F8);
+        detail.setText(engine.getHuman().alive ? "The match has ended." : "You stayed outside the combat zone for 30 seconds.");
+        detail.setGravity(Gravity.CENTER);
+        Button home=new Button(this); home.setText("BACK TO HOME"); home.setOnClickListener(v -> finish());
+        LinearLayout screen=new LinearLayout(this); screen.setOrientation(LinearLayout.VERTICAL); screen.setGravity(Gravity.CENTER);
+        screen.setPadding(dp(24),dp(24),dp(24),dp(24)); screen.setBackgroundColor(0xFF080D12);
+        screen.addView(title); screen.addView(detail); screen.addView(home); setContentView(screen);
     }
 
     @Override
