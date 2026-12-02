@@ -183,7 +183,8 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
     }
 
     @Override public void onSurfaceCreated(GL10 gl, EGLConfig config) {
-        cameraTextureConfigured = false;\n        cameraProgram = linkProgram(
+        cameraTextureConfigured = false;
+        cameraProgram = linkProgram(
                 "attribute vec4 a_Position; attribute vec2 a_TexCoord; varying vec2 v_TexCoord; void main(){gl_Position=a_Position;v_TexCoord=a_TexCoord;}",
                 "#extension GL_OES_EGL_image_external : require\nprecision mediump float; uniform samplerExternalOES sTexture; varying vec2 v_TexCoord; void main(){gl_FragColor=texture2D(sTexture,v_TexCoord);}");
         cubeProgram = linkProgram(
