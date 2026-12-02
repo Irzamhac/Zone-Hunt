@@ -6,7 +6,7 @@ concurrency:
 
 "on":
   push:
-    branches: [ main ]
+    branches: [ main, feature/arcore-object-recognition ]
     paths:
       - 'app/**'
       - 'ZoneHunt_Optimized_Models.zip'
