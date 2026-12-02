@@ -111,11 +111,7 @@ public class MainActivity extends ComponentActivity {
     private void addHint(String s){TextView h=text(s,11,MUTED,false);h.setGravity(Gravity.CENTER);content.addView(h);}
     private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setPadding(0,dp(3),0,dp(3));return t;}
     private void showStartupError(RuntimeException e){
-        TextView error=new TextView(this);error.setTextColor(WHITE);error.setTextSize(16);error.setPadding(dp(20),dp(20),dp(20),dp(20));error.setText("ZONE HUNT STARTUP ERROR
-
-"+e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())+"
-
-Please send this screen to the developer.");setContentView(error);}
+        TextView error=new TextView(this);error.setTextColor(WHITE);error.setTextSize(16);error.setPadding(dp(20),dp(20),dp(20),dp(20));error.setText("ZONE HUNT STARTUP ERROR\n\n"+e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())+"\n\nPlease send this screen to the developer.");setContentView(error);}
     private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
 }
 // CI fix note: keep shell() overload declarations separated by real source newlines.
