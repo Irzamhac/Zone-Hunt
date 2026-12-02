@@ -17,9 +17,8 @@ public final class MatchEngine {
     public static final int DRAW = 2; // winner value when both sides fall together
     static final int HIDE_SEC = 50, GRACE_SEC = 30, MAX_TEAM = 4;
     static final double BASE_RADIUS_M = 150, FIRE_RANGE_M = 90;
-    static final double[] SHRINK_AT = {0.30, 0.60, 0.85}; // share of match time for each shrink
-    static final double[] AREA_LEFT = {0.70, 0.40, 0.15}; // zone area left after each shrink
-    static final int[] ZONE_DAMAGE = {2, 3, 12};          // damage to players outside on each shrink
+    static final int SHRINK_STAGES = 5; // five announced closures, ending at the centre
+    static final int[] ZONE_DAMAGE = {2, 3, 5, 8, 12};
     static final int HUMAN_HIT = 26, BOT_HIT = 18;        // damage per hit
 
     public static final class Player {
@@ -122,14 +121,13 @@ public final class MatchEngine {
     }
 
     private void applyShrinks() {
-        while (shrinkIndex < SHRINK_AT.length && elapsed >= SHRINK_AT[shrinkIndex] * matchSec) {
-            radius = initialRadius * Math.sqrt(AREA_LEFT[shrinkIndex]);
-            say("Zone shrinks to " + Math.round(radius) + " m. Players outside take "
-                    + ZONE_DAMAGE[shrinkIndex] + " damage.");
-            for (Player p : new ArrayList<>(players)) {
-                if (p.alive && outside(p)) damage(p, ZONE_DAMAGE[shrinkIndex], null);
-            }
+        while (shrinkIndex < SHRINK_STAGES && elapsed >= Math.max(1, (matchSec * (shrinkIndex + 1)) / SHRINK_STAGES)) {
             shrinkIndex++;
+            radius = initialRadius * (SHRINK_STAGES - shrinkIndex) / (double) SHRINK_STAGES;
+            say("ZONE " + shrinkIndex + "/5 CLOSING — safe radius " + Math.round(radius) + " m.");
+            for (Player p : new ArrayList<>(players)) {
+                if (p.alive && outside(p)) damage(p, ZONE_DAMAGE[shrinkIndex - 1], null);
+            }
         }
     }
 
