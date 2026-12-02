@@ -345,6 +345,7 @@ public class MatchActivity extends ComponentActivity implements LocationListener
             setBackgroundColor(0xFF101820);
             setClipToOutline(true);
             setOutlineProvider(new ViewOutlineProvider(){@Override public void getOutline(View v,Outline o){o.setOval(0,0,v.getWidth(),v.getHeight());}});
+            setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView view,String url){ready=true;evaluateJavascript(stateJs(),null);}});
             loadDataWithBaseURL("https://unpkg.com/", html(false), "text/html", "UTF-8", null);
             setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_UP)postDelayed(this::openExpanded,150);return true;});
         }
