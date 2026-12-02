@@ -37,6 +37,9 @@ import org.json.JSONException;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.app.Dialog;
+import android.view.ViewOutlineProvider;
+import android.graphics.Outline;
+import android.view.MotionEvent;
 
 public class MatchActivity extends ComponentActivity implements LocationListener, MatchEngine.Listener {
     static final int LIME = 0xFF39FF14, YELLOW = 0xFFFFF01F, PURPLE = 0xFFB026FF;
