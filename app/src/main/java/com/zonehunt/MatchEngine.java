@@ -15,7 +15,7 @@ public final class MatchEngine {
 
     public static final int DEFAULT_MATCH_SEC = 600;
     public static final int DRAW = 2; // winner value when both sides fall together
-    static final int HIDE_SEC = 60, GRACE_SEC = 10, MAX_TEAM = 4;
+    static final int HIDE_SEC = 50, GRACE_SEC = 30, MAX_TEAM = 4;
     static final double BASE_RADIUS_M = 150, FIRE_RANGE_M = 90;
     static final double[] SHRINK_AT = {0.30, 0.60, 0.85}; // share of match time for each shrink
     static final double[] AREA_LEFT = {0.70, 0.40, 0.15}; // zone area left after each shrink
@@ -45,6 +45,7 @@ public final class MatchEngine {
     private Phase phase = Phase.HIDING;
     private int hideLeft = HIDE_SEC, elapsed, shrinkIndex, winner = -1;
     private double radius = BASE_RADIUS_M;
+    private double initialRadius = BASE_RADIUS_M;
     private double botAggression = 0.10; // chance per second that a bot fires
 
     /** sizeA and sizeB are 1 to 4. Player 0 is the human on Team A. */
@@ -69,6 +70,8 @@ public final class MatchEngine {
 
     public void setZoneRadius(double meters) {
         radius = Math.max(50, Math.min(2000, meters));
+        initialRadius = radius;
+        shrinkIndex = 0;
         // Re-place bots after radius changes so they spawn inside the selected zone.
         for (Player p : players) if (p.bot) placeInZone(p);
     }
@@ -120,7 +123,7 @@ public final class MatchEngine {
 
     private void applyShrinks() {
         while (shrinkIndex < SHRINK_AT.length && elapsed >= SHRINK_AT[shrinkIndex] * matchSec) {
-            radius = BASE_RADIUS_M * Math.sqrt(AREA_LEFT[shrinkIndex]);
+            radius = initialRadius * Math.sqrt(AREA_LEFT[shrinkIndex]);
             say("Zone shrinks to " + Math.round(radius) + " m. Players outside take "
                     + ZONE_DAMAGE[shrinkIndex] + " damage.");
             for (Player p : new ArrayList<>(players)) {
@@ -245,7 +248,7 @@ public final class MatchEngine {
 
     /** Seconds left to return to the zone, or -1 when inside. */
     public int getGraceLeft() {
-        return human.alive && human.outsideSec > 0 ? GRACE_SEC - human.outsideSec : -1;
+        return human.alive && human.outsideSec > 0 ? Math.max(0, GRACE_SEC - human.outsideSec) : -1;
     }
 
     private void say(String text) {
