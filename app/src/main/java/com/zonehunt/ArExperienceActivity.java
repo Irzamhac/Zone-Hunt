@@ -135,6 +135,7 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
         ArCoreApk.InstallStatus install = ArCoreApk.getInstance().requestInstall(this, !installRequested);
         if (install == ArCoreApk.InstallStatus.INSTALL_REQUESTED) {
             installRequested = true;
+            runOnUiThread(() -> status.setText("Installing Google Play Services for AR. Return here after installation."));
             return;
         }
         session = new Session(this);
@@ -154,7 +155,9 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
             if (session != null) session.resume();
         } catch (Exception e) {
             sessionReady = false;
-            Toast.makeText(this, "ARCore unavailable: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            final String reason = e.getClass().getSimpleName() + ": " + String.valueOf(e.getMessage());
+            runOnUiThread(() -> { status.setText("AR is not available on this device. The normal GPS game remains available. " + reason); detectionText.setText("Object recognition needs the AR camera session on this build."); });
+            Toast.makeText(this, "ARCore unavailable on this device.", Toast.LENGTH_LONG).show();
         }
     }
 
