@@ -62,7 +62,7 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
     private final ArrayList<Anchor> lootAnchors = new ArrayList<>();
     private final float[] viewMatrix = new float[16];
     private final float[] projectionMatrix = new float[16];
-    private int cameraProgram, cubeProgram, cameraTexture;
+    private int cameraProgram, cubeProgram, cameraTexture;\n    private boolean cameraTextureConfigured = false;\n    private int displayRotation = android.view.Surface.ROTATION_0;
     private int cameraPosition, cameraUv, cameraSampler;
     private int cubePosition, cubeMvp, cubeColor;
     private FloatBuffer quadVertices, quadUvs, cubeVertices;
@@ -214,7 +214,7 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, cameraTexture);
         GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
-        if (session != null) session.setCameraTextureName(cameraTexture);
+        if (session != null) { session.setCameraTextureName(cameraTexture); cameraTextureConfigured = true; }
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
     }
 
@@ -222,7 +222,7 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
         viewWidth = Math.max(1, width);
         viewHeight = Math.max(1, height);
         GLES20.glViewport(0, 0, width, height);
-        if (session != null) session.setDisplayGeometry(getWindowManager().getDefaultDisplay().getRotation(), width, height);
+        displayRotation = getWindowManager().getDefaultDisplay().getRotation();\n        if (session != null) session.setDisplayGeometry(displayRotation, width, height);
     }
 
     @Override public void onDrawFrame(GL10 gl) {
@@ -232,7 +232,7 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
             return;
         }
         try {
-            Frame frame = session.update();
+            if (!cameraTextureConfigured) { session.setCameraTextureName(cameraTexture); cameraTextureConfigured = true; }\n            session.setDisplayGeometry(displayRotation, viewWidth, viewHeight);\n            Frame frame = session.update();
             frame.getCamera().getViewMatrix(viewMatrix, 0);
             frame.getCamera().getProjectionMatrix(projectionMatrix, 0, 0.1f, 100f);
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
@@ -322,12 +322,13 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
     }
 
     private void drawCameraBackground(Frame frame) {
-        float[] transformed = new float[8];
+        FloatBuffer ndc = buffer(new float[]{-1,-1, 1,-1, -1,1, 1,1});
+        FloatBuffer uv = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
         frame.transformCoordinates2d(
                 com.google.ar.core.Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES,
-                new float[]{-1,-1, 1,-1, -1,1, 1,1},
-                com.google.ar.core.Coordinates2d.TEXTURE_NORMALIZED, transformed);
-        FloatBuffer uv = buffer(transformed);
+                ndc,
+                com.google.ar.core.Coordinates2d.TEXTURE_NORMALIZED, uv);
+        uv.position(0);
         GLES20.glDisable(GLES20.GL_DEPTH_TEST);
         GLES20.glUseProgram(cameraProgram);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
