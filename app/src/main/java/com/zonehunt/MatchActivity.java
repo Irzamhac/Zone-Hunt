@@ -332,36 +332,39 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
-    /** Top-down radar: purple zone circle, lime dot for you. */
-    static class RadarView extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private double meX, meY, zoneRadius = MatchEngine.BASE_RADIUS_M;
 
-        RadarView(Context context) {
+
+    /** Live OSM mini-map; tap to open the full interactive map. */
+    class MapRadarView extends WebView {
+        private boolean ready=false;
+        private double cLat=30.3753,cLon=69.3451,pLat=Double.NaN,pLon=Double.NaN,radius=125;
+        private int stage=0;
+        MapRadarView(Context context) {
             super(context);
+            getSettings().setJavaScriptEnabled(true);
+            setBackgroundColor(0xFF101820);
+            setClipToOutline(true);
+            setOutlineProvider(new ViewOutlineProvider(){@Override public void getOutline(View v,Outline o){o.setOval(0,0,v.getWidth(),v.getHeight());}});
+            loadDataWithBaseURL("https://unpkg.com/", html(false), "text/html", "UTF-8", null);
+            setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_UP)postDelayed(this::openExpanded,150);return true;});
         }
-
-        void update(double x, double y, double radius) {
-            meX = x;
-            meY = y;
-            zoneRadius = radius;
-            invalidate();
+        void updateZone(double clat,double clon,double plat,double plon,double r,int st) {
+            if(Double.isFinite(clat)&&Double.isFinite(clon)){cLat=clat;cLon=clon;}
+            if(Double.isFinite(plat)&&Double.isFinite(plon)){pLat=plat;pLon=plon;}
+            radius=Math.max(5,r);stage=st;
+            if(ready) evaluateJavascript(stateJs(),null);
         }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            float half = getWidth() / 2f;
-            float scale = half / (float) (MatchEngine.BASE_RADIUS_M * 1.1);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xFF161624);
-            canvas.drawCircle(half, half, half, paint);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(4);
-            paint.setColor(PURPLE);
-            canvas.drawCircle(half, half, (float) zoneRadius * scale, paint);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(LIME);
-            canvas.drawCircle(half + (float) meX * scale, half - (float) meY * scale, 10, paint);
+        private String stateJs(){return "window.setState("+cLat+","+cLon+","+pLat+","+pLon+","+radius+","+stage+");";}
+        private String html(boolean zoom) {
+            return "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'><link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'><script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script><style>html,body,#map{height:100%;margin:0;background:#101820}.tag{position:absolute;z-index:900;top:6px;left:6px;background:#101a22dd;color:white;padding:5px 7px;border-radius:7px;font:11px sans-serif}</style></head><body><div id='map'></div><div class='tag' id='tag'>ZONE MAP</div><script>let map=L.map('map',{zoomControl:"+ (zoom?"true":"false") +"}).setView([30.3753,71],15);L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'OpenStreetMap contributors / CARTO'}).addTo(map);let z=null,p=null;window.setState=(a,b,c,d,r,s)=>{if(z)map.removeLayer(z);z=L.circle([a,b],{radius:r,color:'#b026ff',weight:3,fillOpacity:.08}).addTo(map);if(Number.isFinite(c)&&Number.isFinite(d)){if(p)map.removeLayer(p);p=L.circleMarker([c,d],{radius:7,color:'#39ff14',fillColor:'#39ff14',fillOpacity:1}).addTo(map)}document.getElementById('tag').textContent='ZONE '+s+'/5 • '+Math.round(r)+' m';if(!window.fitted){map.setView([a,b],16);window.fitted=true}};</script></body></html>";
+        }
+        private void openExpanded(){
+            Dialog d=new Dialog(MatchActivity.this);
+            WebView full=new WebView(MatchActivity.this);full.getSettings().setJavaScriptEnabled(true);
+            full.loadDataWithBaseURL("https://unpkg.com/",html(true),"text/html","UTF-8",null);
+            d.setContentView(full);d.show();if(d.getWindow()!=null)d.getWindow().setLayout(-1,-1);
+            full.postDelayed(()->full.evaluateJavascript(stateJs(),null),1000);
         }
     }
+
 }
