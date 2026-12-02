@@ -363,11 +363,13 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             if (detections.isEmpty()) return;
-            float sx = getWidth() / (float) sourceWidth;
-            float sy = getHeight() / (float) sourceHeight;
+            float scale = Math.max(getWidth() / (float) sourceWidth, getHeight() / (float) sourceHeight);
+            float offsetX = (getWidth() - sourceWidth * scale) * 0.5f;
+            float offsetY = (getHeight() - sourceHeight * scale) * 0.5f;
             for (DetectedObject object : detections) {
                 Rect b = object.getBoundingBox();
-                RectF box = new RectF(b.left * sx, b.top * sy, b.right * sx, b.bottom * sy);
+                RectF box = new RectF(offsetX + b.left * scale, offsetY + b.top * scale,
+                        offsetX + b.right * scale, offsetY + b.bottom * scale);
                 canvas.drawRect(box, boxPaint);
                 String label = object.getLabels().isEmpty() ? "Object" : object.getLabels().get(0).getText();
                 canvas.drawText(label, box.left, Math.max(32f, box.top - 8f), labelPaint);
