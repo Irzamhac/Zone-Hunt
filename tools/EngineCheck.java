@@ -3,17 +3,17 @@ package com.zonehunt;
 /** Desktop check of the rules engine. Run with: javac ... && java com.zonehunt.EngineCheck */
 public class EngineCheck {
     public static void main(String[] args) {
-        // Zone damage: the human steps outside right before each shrink (3:00, 6:00, 8:30).
+        // Zone damage: the human steps outside at each of the five closures (2:00, 4:00, 6:00, 8:00, 10:00).
         MatchEngine z = new MatchEngine(1, 1, 600, m -> {});
         z.setBotAggression(0);
         while (z.getPhase() != MatchEngine.Phase.ENDED) {
             int next = z.getElapsed() + 1;
-            boolean shrinkNow = next == 180 || next == 360 || next == 510;
+            boolean shrinkNow = next == 120 || next == 240 || next == 360 || next == 480 || next == 600;
             z.setHumanPosition(shrinkNow ? 150 : 0, 0);
             z.tick();
         }
         System.out.println("Zone damage test: human health " + z.getHuman().health
-                + " (expected 83 = 100 - 2 - 3 - 12)");
+                + " (expected 70 = 100 - 2 - 3 - 5 - 8 - 12)");
 
         // Random matches: every match must end with a valid winner.
         int[][] configs = {{1, 1}, {1, 2}, {2, 2}, {1, 4}, {3, 3}, {4, 4}};
