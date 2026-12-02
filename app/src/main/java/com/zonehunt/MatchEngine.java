@@ -242,6 +242,7 @@ public final class MatchEngine {
     public int getMatchSec() { return matchSec; }
     public int getHideLeft() { return hideLeft; }
     public double getRadius() { return radius; }
+    public int getShrinkStage() { return shrinkIndex; }
     public Player getHuman() { return human; }
 
     /** Seconds left to return to the zone, or -1 when inside. */
