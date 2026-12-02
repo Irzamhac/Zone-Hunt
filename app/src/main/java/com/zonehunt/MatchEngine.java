@@ -269,6 +269,7 @@ public final class MatchEngine {
     public int getHideLeft() { return hideLeft; }
     public double getRadius() { return radius; }
     public int getShrinkStage() { return shrinkIndex; }
+    public int getSecondsToNextShrink() { return shrinkIndex >= SHRINK_STAGES ? 0 : Math.max(0, (matchSec * (shrinkIndex + 1)) / SHRINK_STAGES - elapsed); }
     public Player getHuman() { return human; }
 
     /** Seconds left to return to the zone, or -1 when inside. */
