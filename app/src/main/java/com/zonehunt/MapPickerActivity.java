@@ -4,45 +4,24 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
-import android.webkit.GeolocationPermissions;
-import android.content.pm.PackageManager;
-import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
-/** OpenStreetMap zone picker. The user taps the map to set the match centre. */
+/** English zone editor: choose a circle or draw a custom polygon on the map. */
 public class MapPickerActivity extends Activity {
     private WebView web;
-    private double selectedLat = Double.NaN, selectedLon = Double.NaN;
-    private int radius = 250;
-    private GeolocationPermissions.Callback geoCallback;
-    private String geoOrigin;
 
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        FrameLayout root = new FrameLayout(this);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
-        web.getSettings().setGeolocationEnabled(true);
-        web.setWebChromeClient(new WebChromeClient() {
-            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
-                if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                        || checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                    callback.invoke(origin, true, false);
-                } else {
-                    geoOrigin = origin; geoCallback = callback;
-                    requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION}, 71);
-                }
-            }
-        });
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new Bridge(), "ZoneHunt");
-        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
-        setContentView(root);
+        setContentView(web);
         web.loadDataWithBaseURL("https://unpkg.com/", page(), "text/html", "UTF-8", null);
     }
 
@@ -50,50 +29,43 @@ public class MapPickerActivity extends Activity {
         return "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'>"
         + "<link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'/>"
         + "<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>"
-        + "<style>html,body,#map{height:100%;margin:0;background:#101820}.panel{position:absolute;z-index:999;left:10px;right:10px;bottom:14px;background:#101a22ee;color:#eee;padding:12px;border-radius:12px;font:14px sans-serif}.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.btn{border:0;border-radius:8px;padding:11px;background:#c8a66a;color:#101820;font-weight:bold}.muted{font-size:12px;color:#bbb;margin:7px 0}</style></head><body><div id='map'></div>"
-        + "<div class='panel'><div class='row'><b>SELECT PLAY ZONE</b><button class='btn' onclick='locate()'>LOCATE ME</button></div>"
-        + "<div class='muted'>Tap the map to place the zone centre. Move the map to choose another location.</div>"
-        + "<div class='row'><label>Radius</label><select id='radius' onchange='setRadius()'><option>100</option><option selected>250</option><option>500</option><option>1000</option><option>1500</option><option>2000</option></select><button class='btn' onclick='save()'>USE THIS ZONE</button></div>"
-        + "<div id='coords' class='muted'>Tap map to select a centre.</div></div>"
-        + "<script>let map=L.map('map').setView([30.3753,69.3451],5);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);let marker=null,circle=null,rad=250,lat=null,lon=null;"
-        + "function draw(){if(marker)map.removeLayer(marker);if(circle)map.removeLayer(circle);marker=L.marker([lat,lon]).addTo(map);circle=L.circle([lat,lon],{radius:rad,color:'#c8a66a',fillColor:'#c8a66a',fillOpacity:.15}).addTo(map);document.getElementById('coords').textContent=lat.toFixed(6)+', '+lon.toFixed(6)+' • '+rad+' m radius';}"
-        + "map.on('click',e=>{lat=e.latlng.lat;lon=e.latlng.lng;draw()});function setRadius(){rad=parseInt(document.getElementById('radius').value);if(lat!==null)draw()}"
-        + "function save(){if(lat===null){alert('Tap the map to select the zone centre first.');return}ZoneHunt.saveZone(lat,lon,rad)}"
-        + "function locate(){if(!navigator.geolocation){alert('Location is unavailable in this browser. Pan the map to your location.');return}navigator.geolocation.getCurrentPosition(p=>{lat=p.coords.latitude;lon=p.coords.longitude;map.setView([lat,lon],17);draw()},e=>alert('Could not get location. Allow location access or pan the map manually.'),{enableHighAccuracy:true,timeout:12000})}</script></body></html>";
+        + "<style>html,body,#map{height:100%;margin:0;background:#101820}.panel{position:absolute;z-index:999;left:9px;right:9px;bottom:10px;background:#101a22ee;color:#fff;padding:11px;border-radius:12px;font:14px sans-serif}.row{display:flex;gap:7px;align-items:center;justify-content:space-between;margin:5px 0}.btn{border:0;border-radius:7px;padding:10px;background:#c8a66a;color:#101820;font-weight:bold}.muted{font-size:12px;color:#ddd;margin:6px 0}select{padding:8px}</style></head><body><div id='map'></div>"
+        + "<div class='panel'><div class='row'><b>PLAY ZONE EDITOR</b><button class='btn' onclick='locate()'>MY LOCATION</button></div>"
+        + "<div class='row'><label>Zone shape</label><select id='shape' onchange='shapeChanged()'><option value='circle'>Circle</option><option value='polygon'>Custom polygon</option></select>"
+        + "<select id='radius' onchange='drawCircle()'><option value='100'>100 m radius</option><option value='250' selected>250 m radius</option><option value='500'>500 m radius</option><option value='1000'>1,000 m radius</option><option value='1500'>1,500 m radius</option><option value='2000'>2,000 m radius</option></select></div>"
+        + "<div class='muted' id='hint'>Tap the map to set the centre. Use the circle radius menu to resize.</div>"
+        + "<div class='row'><button class='btn' onclick='undoPoint()'>UNDO POINT</button><button class='btn' onclick='finishPolygon()'>FINISH DRAWING</button><button class='btn' onclick='save()'>USE THIS ZONE</button></div></div>"
+        + "<script>let map=L.map('map').setView([32.5,71.0],6);L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(map);"
+        + "let centre=null,circle=null,poly=null,points=[],mode='circle',finished=false;"
+        + "function shapeChanged(){mode=document.getElementById('shape').value;points=[];finished=false;if(poly){map.removeLayer(poly);poly=null}if(circle){map.removeLayer(circle);circle=null}document.getElementById('radius').style.display=mode==='circle'?'block':'none';document.getElementById('hint').textContent=mode==='polygon'?'Tap at least three points around the playable boundary, then press FINISH DRAWING.':'Tap the map to set the centre and choose a radius.';}"
+        + "map.on('click',e=>{if(mode==='polygon'){if(finished)return;points.push([e.latlng.lat,e.latlng.lng]);if(poly)map.removeLayer(poly);poly=L.polygon(points,{color:'#c8a66a',fillOpacity:.18}).addTo(map);document.getElementById('hint').textContent='Boundary points: '+points.length+'. Add points around the playable area.';}else{centre=e.latlng;drawCircle();}});"
+        + "function drawCircle(){if(!centre)return;if(circle)map.removeLayer(circle);circle=L.circle(centre,{radius:parseInt(document.getElementById('radius').value),color:'#c8a66a',fillColor:'#c8a66a',fillOpacity:.18}).addTo(map);}"
+        + "function undoPoint(){if(points.length){points.pop();if(poly)map.removeLayer(poly);poly=points.length?L.polygon(points,{color:'#c8a66a',fillOpacity:.18}).addTo(map):null;finished=false;}}"
+        + "function finishPolygon(){if(mode!=='polygon'||points.length<3){alert('Add at least three boundary points first.');return;}finished=true;document.getElementById('hint').textContent='Custom boundary ready: '+points.length+' points.';}"
+        + "function locate(){if(!navigator.geolocation){alert('Location is unavailable. Pan the map manually.');return;}navigator.geolocation.getCurrentPosition(p=>{centre=L.latLng(p.coords.latitude,p.coords.longitude);map.setView(centre,17);if(mode==='circle')drawCircle();},()=>alert('Location permission or GPS unavailable. Pan the map manually.'),{enableHighAccuracy:true,timeout:12000});}"
+        + "function save(){if(mode==='circle'){if(!centre){alert('Tap the map to choose the zone centre.');return;}ZoneHunt.saveCircle(centre.lat,centre.lng,parseInt(document.getElementById('radius').value));}else{if(!finished||points.length<3){alert('Finish a boundary with at least three points first.');return;}ZoneHunt.savePolygon(JSON.stringify(points));}}</script></body></html>";
     }
 
     private class Bridge {
-        @JavascriptInterface public void saveZone(double lat, double lon, int meters) {
+        @JavascriptInterface public void saveCircle(double lat,double lon,int meters) {
             runOnUiThread(() -> {
-                if (!Double.isFinite(lat) || !Double.isFinite(lon) || Math.abs(lat)>90 || Math.abs(lon)>180) {
-                    Toast.makeText(MapPickerActivity.this, "Invalid map location.", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                android.content.Intent data = new android.content.Intent();
-                data.putExtra("zoneLat", lat);
-                data.putExtra("zoneLon", lon);
-                data.putExtra("zoneRadius", Math.max(50, Math.min(2000, meters)));
-                setResult(RESULT_OK, data);
-                finish();
+                android.content.Intent data=new android.content.Intent();
+                data.putExtra("zoneLat",lat); data.putExtra("zoneLon",lon);
+                data.putExtra("zoneRadius",Math.max(50,Math.min(2000,meters)));
+                data.putExtra("zoneShape","circle");
+                setResult(RESULT_OK,data); finish();
+            });
+        }
+        @JavascriptInterface public void savePolygon(String points) {
+            runOnUiThread(() -> {
+                if(points==null||points.length()<10){Toast.makeText(MapPickerActivity.this,"Invalid boundary.",Toast.LENGTH_SHORT).show();return;}
+                android.content.Intent data=new android.content.Intent();
+                data.putExtra("zoneShape","polygon"); data.putExtra("zonePolygon",points);
+                setResult(RESULT_OK,data); finish();
             });
         }
     }
 
-    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 71 && geoCallback != null) {
-            boolean granted = false;
-            for (int result : grantResults) if (result == PackageManager.PERMISSION_GRANTED) granted = true;
-            geoCallback.invoke(geoOrigin, granted, false); geoCallback = null; geoOrigin = null;
-        }
-    }
-
-    @Override public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
-    }
-
-    @Override protected void onDestroy() {
-        if (web != null) { web.removeJavascriptInterface("ZoneHunt"); web.destroy(); }
-        super.onDestroy();
-    }
+    @Override public void onBackPressed(){super.onBackPressed();}
+    @Override protected void onDestroy(){if(web!=null){web.removeJavascriptInterface("ZoneHunt");web.destroy();}super.onDestroy();}
 }
