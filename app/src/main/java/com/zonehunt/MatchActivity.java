@@ -110,9 +110,9 @@ public class MatchActivity extends ComponentActivity implements LocationListener
         root.addView(crosshair, lp(WRAP, WRAP, Gravity.CENTER));
         root.addView(hudTop, lp(WRAP, WRAP, Gravity.TOP | Gravity.START));
         root.addView(statusText, lp(WRAP, WRAP, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-        root.addView(radar, lp(dp(140), dp(140), Gravity.BOTTOM | Gravity.START)); TextView radarLabel=label(10,YELLOW);radarLabel.setText("RADAR • GPS PLAYER POSITION");root.addView(radarLabel,lp(WRAP,WRAP,Gravity.BOTTOM|Gravity.START));
+        FrameLayout.LayoutParams radarParams=lp(dp(140),dp(140),Gravity.TOP|Gravity.START); radarParams.topMargin=dp(112); root.addView(radar,radarParams); TextView radarLabel=label(10,YELLOW);radarLabel.setText("RADAR • GPS"); FrameLayout.LayoutParams radarLabelParams=lp(WRAP,WRAP,Gravity.TOP|Gravity.START); radarLabelParams.topMargin=dp(94); root.addView(radarLabel,radarLabelParams);
         root.addView(logText, lp(WRAP, WRAP, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
-        root.addView(fire, lp(dp(110), WRAP, Gravity.BOTTOM | Gravity.END)); root.addView(reload,lp(dp(110),WRAP,Gravity.BOTTOM|Gravity.START)); root.addView(lootText,lp(WRAP,WRAP,Gravity.TOP|Gravity.END)); addLoot(root);
+        root.addView(fire, lp(dp(110), WRAP, Gravity.BOTTOM | Gravity.END)); root.addView(reload,lp(dp(110),WRAP,Gravity.BOTTOM|Gravity.START)); root.addView(lootText,lp(WRAP,WRAP,Gravity.TOP|Gravity.END));
         setContentView(root);
 
         statusText.setText("WAITING FOR ACCURATE GPS FIX…");
@@ -256,10 +256,10 @@ public class MatchActivity extends ComponentActivity implements LocationListener
 
         int grace = engine.getGraceLeft();
         if (engine.getPhase() == MatchEngine.Phase.HIDING) {
-            statusText.setText("HIDE: " + engine.getHideLeft());
+            statusText.setText("HIDE: " + engine.getHideLeft() + " s  •  SKIP UNAVAILABLE");
             statusText.setTextColor(LIME);
         } else if (grace >= 0) {
-            statusText.setText("LEFT ZONE: RETURN IN " + grace + " s");
+            statusText.setText("OUTSIDE ZONE: " + grace + " s TO RETURN");
             statusText.setTextColor(YELLOW);
         } else {
             statusText.setText("TEAM A " + engine.aliveOnTeam(0) + " alive  |  TEAM B "
