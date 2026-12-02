@@ -139,7 +139,7 @@ public final class MatchEngine {
     private void applyShrinks() {
         while (shrinkIndex < SHRINK_STAGES && elapsed >= Math.max(1, (matchSec * (shrinkIndex + 1)) / SHRINK_STAGES)) {
             shrinkIndex++;
-            double factor = Math.max(0.01, (SHRINK_STAGES - shrinkIndex) / (double) SHRINK_STAGES);
+            double factor = Math.max(0.0, (SHRINK_STAGES - shrinkIndex) / (double) SHRINK_STAGES);
             radius = initialRadius * factor;
             say("ZONE " + shrinkIndex + "/5 CLOSING — safe radius " + Math.round(radius) + " m.");
             for (Player p : new ArrayList<>(players)) {
@@ -208,6 +208,7 @@ public final class MatchEngine {
 
     private boolean outside(Player p) {
         if (originalPolygon == null) return Math.hypot(p.x, p.y) > radius;
+        if (radius <= 0.0) return Math.hypot(p.x, p.y) > 2.0;
         double factor = radius / initialRadius;
         boolean inside = false;
         for (int i=0,j=originalPolygon.length-1;i<originalPolygon.length;j=i++) {
