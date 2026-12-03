@@ -67,7 +67,8 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
     private final ArrayList<Anchor> lootAnchors = new ArrayList<>();
     private final float[] viewMatrix = new float[16];
     private final float[] projectionMatrix = new float[16];
-    private int cameraProgram, cubeProgram, cameraTexture;\n    private boolean cameraTextureConfigured = false;\n    private int displayRotation = android.view.Surface.ROTATION_0;
+    private int cameraProgram, cubeProgram, cameraTexture;
+    private boolean cameraTextureConfigured = false;\n    private int displayRotation = android.view.Surface.ROTATION_0;
     private int cameraPosition, cameraUv, cameraSampler;
     private int cubePosition, cubeMvp, cubeColor;
     private FloatBuffer quadVertices, quadUvs, cubeVertices;
@@ -233,7 +234,8 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
         viewWidth = Math.max(1, width);
         viewHeight = Math.max(1, height);
         GLES20.glViewport(0, 0, width, height);
-        displayRotation = getWindowManager().getDefaultDisplay().getRotation();\n        if (session != null) session.setDisplayGeometry(displayRotation, width, height);
+        displayRotation = getWindowManager().getDefaultDisplay().getRotation();
+        if (session != null) session.setDisplayGeometry(displayRotation, width, height);
     }
 
     @Override public void onDrawFrame(GL10 gl) {
@@ -243,7 +245,8 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
             return;
         }
         try {
-            if (!cameraTextureConfigured) { session.setCameraTextureName(cameraTexture); cameraTextureConfigured = true; }\n            session.setDisplayGeometry(displayRotation, viewWidth, viewHeight);\n            Frame frame = session.update();
+            if (!cameraTextureConfigured) { session.setCameraTextureName(cameraTexture); cameraTextureConfigured = true; }
+            session.setDisplayGeometry(displayRotation, viewWidth, viewHeight);\n            Frame frame = session.update();
             frame.getCamera().getViewMatrix(viewMatrix, 0);
             frame.getCamera().getProjectionMatrix(projectionMatrix, 0, 0.1f, 100f);
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
