@@ -68,7 +68,8 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
     private final float[] viewMatrix = new float[16];
     private final float[] projectionMatrix = new float[16];
     private int cameraProgram, cubeProgram, cameraTexture;
-    private boolean cameraTextureConfigured = false;\n    private int displayRotation = android.view.Surface.ROTATION_0;
+    private boolean cameraTextureConfigured = false;
+    private int displayRotation = android.view.Surface.ROTATION_0;
     private int cameraPosition, cameraUv, cameraSampler;
     private int cubePosition, cubeMvp, cubeColor;
     private FloatBuffer quadVertices, quadUvs, cubeVertices;
@@ -246,7 +247,8 @@ public class ArExperienceActivity extends Activity implements GLSurfaceView.Rend
         }
         try {
             if (!cameraTextureConfigured) { session.setCameraTextureName(cameraTexture); cameraTextureConfigured = true; }
-            session.setDisplayGeometry(displayRotation, viewWidth, viewHeight);\n            Frame frame = session.update();
+            session.setDisplayGeometry(displayRotation, viewWidth, viewHeight);
+            Frame frame = session.update();
             frame.getCamera().getViewMatrix(viewMatrix, 0);
             frame.getCamera().getProjectionMatrix(projectionMatrix, 0, 0.1f, 100f);
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
