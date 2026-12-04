@@ -6,11 +6,13 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.ar" android:required="false" />
 
     <application
         android:label="Zone Hunt"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
+        <meta-data android:name="com.google.ar.core" android:value="optional" />
 
         <activity
             android:name=".MainActivity"
@@ -23,6 +25,7 @@
         </activity>
 
         <activity android:name=".MapPickerActivity" android:screenOrientation="sensorLandscape" />
+        <activity android:name=".ArExperienceActivity" android:screenOrientation="sensorLandscape" />
 
         <activity
             android:name=".MatchActivity"
